@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <TargetFramework>net11.0</TargetFramework>
@@ -10,7 +10,7 @@
   </ItemGroup>
 
   <ItemGroup Condition="'$(UseLocalHyweCore)' != 'true'">
-    <PackageReference Include="Hywe.Core" Version="2026.12.4" />
+    <PackageReference Include="Hywe.Core" Version="2026.12.20" />
   </ItemGroup>
 
   <ItemGroup Condition="'$(UseLocalHyweCore)' == 'true'">

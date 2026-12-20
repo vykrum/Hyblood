@@ -1,4 +1,4 @@
-﻿namespace Hyworks.Core
+namespace Hyworks.Core
 
 open Hywe.Core
 
