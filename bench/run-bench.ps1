@@ -167,6 +167,19 @@ if ($bloodCmd -or $useWslBlood) {
 
             $resp = Get-Content $respFile -Raw | ConvertFrom-Json
             $results += New-BenchResult -Solver "blood" -Response $resp -ElapsedMs $sw.Elapsed.TotalMilliseconds
+
+            $saRespFile = Join-Path $bloodOutDir ($pf.BaseName + ".sa.response.json")
+            $wslSaOut = "$wslRoot/bench/out/blood/$($pf.BaseName).sa.response.json"
+            $sw = [System.Diagnostics.Stopwatch]::StartNew()
+            wsl -d Ubuntu bash -c "'$wslBin' --patch-in '$wslIn' --patch-out '$wslSaOut' --strategy sa --seed 42 --quiet"
+            $bloodSaExit = $LASTEXITCODE
+            $sw.Stop()
+            if ($bloodSaExit -ne 0) {
+                throw "Blood SA solver failed on $($pf.Name) with exit code $bloodSaExit"
+            }
+
+            $saResp = Get-Content $saRespFile -Raw | ConvertFrom-Json
+            $results += New-BenchResult -Solver "blood-sa" -Response $saResp -ElapsedMs $sw.Elapsed.TotalMilliseconds
         }
     } else {
         Write-Host "Building Hyworks.Solver.Blood (release)..." -ForegroundColor Cyan
@@ -192,6 +205,18 @@ if ($bloodCmd -or $useWslBlood) {
 
             $resp = Get-Content $respFile -Raw | ConvertFrom-Json
             $results += New-BenchResult -Solver "blood" -Response $resp -ElapsedMs $sw.Elapsed.TotalMilliseconds
+
+            $saRespFile = Join-Path $bloodOutDir ($pf.BaseName + ".sa.response.json")
+            $sw = [System.Diagnostics.Stopwatch]::StartNew()
+            & $bloodBin --patch-in $pf.FullName --patch-out $saRespFile --strategy sa --seed 42 --quiet
+            $bloodSaExit = $LASTEXITCODE
+            $sw.Stop()
+            if ($bloodSaExit -ne 0) {
+                throw "Blood SA solver failed on $($pf.Name) with exit code $bloodSaExit"
+            }
+
+            $saResp = Get-Content $saRespFile -Raw | ConvertFrom-Json
+            $results += New-BenchResult -Solver "blood-sa" -Response $saResp -ElapsedMs $sw.Elapsed.TotalMilliseconds
         }
     }
 } else {

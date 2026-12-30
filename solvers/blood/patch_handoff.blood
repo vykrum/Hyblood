@@ -307,7 +307,36 @@ fn evaluate(req: PatchRequest, assigns: Vec<i64>) -> PatchMetrics {
     }
 }
 
-pub fn optimize_patch(req: PatchRequest) -> PatchResponse {
+fn lcg_next(state: i64) -> i64 {
+    let next = (state * 1103515245 + 12345) % 2147483648
+    if next < 0 { next + 2147483648 } else { next }
+}
+
+// Fast approximation of exp(-x) for x >= 0 via (1 / (1 + x/16))^16
+fn exp_neg(x: f64) -> f64 {
+    if x <= 0.0 {
+        return 1.0
+    }
+    if x > 20.0 {
+        return 0.0
+    }
+    let s = 1.0 + x / 16.0
+    let p2 = s * s
+    let p4 = p2 * p2
+    let p8 = p4 * p4
+    let p16 = p8 * p8
+    1.0 / p16
+}
+
+fn sa_energy(m: PatchMetrics, base_links: i64) -> f64 {
+    let conn_pen = if m.allConnected { 0.0 } else { 50.0 }
+    let missing = base_links - m.linksMet
+    let link_pen = if missing > 0 { missing.to_f64() * 40.0 } else { 0.0 }
+    m.internalBoundaryEdges.to_f64() + 2.0 * m.tailCells.to_f64() + conn_pen + link_pen
+}
+
+pub fn optimize_patch_with_strategy(req: PatchRequest, strategy: str, seed: i64) -> PatchResponse {
+    let use_sa = strategy.trim() == "sa" || strategy.trim() == "SA"
     let n = req.cells.len()
     let best: Vec<i64> = Vec.with_capacity(n)
     let i: u64 = 0
@@ -319,42 +348,113 @@ pub fn optimize_patch(req: PatchRequest) -> PatchResponse {
     let before = evaluate(req, best)
     let best_metrics = before
 
-    let improved = true
-    let pass: i64 = 0
-    while improved && pass < 24 {
-        improved = false
-        pass = pass + 1
+    if use_sa {
+        let movable: Vec<u64> = Vec.with_capacity(n)
         i = 0
         while i < n {
             if !req.cells[i].frozen {
-                let j: u64 = i + 1
-                while j < n {
-                    if !req.cells[j].frozen && best[i] != best[j] {
-                        let tmp = best[i]
-                        best[i] = best[j]
-                        best[j] = tmp
-
-                        let m = evaluate(req, best)
-                        let valid = m.allConnected && m.linksMet >= before.linksMet
-                        if valid && is_strictly_better(m, best_metrics) {
-                            best_metrics = m
-                            improved = true
-                        } else {
-                            best[j] = best[i]
-                            best[i] = tmp
-                        }
-                    }
-                    j = j + 1
-                }
+                movable.push(i)
             }
             i = i + 1
+        }
+        let m_len = movable.len()
+        if m_len >= 2 {
+            let current: Vec<i64> = Vec.with_capacity(n)
+            i = 0
+            while i < n {
+                current.push(best[i])
+                i = i + 1
+            }
+            let cur_e = sa_energy(before, before.linksMet)
+            let rng: i64 = if seed <= 0 { 42 } else { seed }
+            let temp: f64 = 4.0
+            let cooling: f64 = 0.998248
+            let step: i64 = 0
+            let m_len_i64 = m_len.to_i64()
+
+            while step < 2500 {
+                rng = lcg_next(rng)
+                let a_pos = (rng % m_len_i64).to_u64()
+                rng = lcg_next(rng)
+                let b_pos = (rng % m_len_i64).to_u64()
+                let a_idx = movable[a_pos]
+                let b_idx = movable[b_pos]
+
+                if a_idx != b_idx && current[a_idx] != current[b_idx] {
+                    let tmp = current[a_idx]
+                    current[a_idx] = current[b_idx]
+                    current[b_idx] = tmp
+
+                    let m = evaluate(req, current)
+                    let cand_e = sa_energy(m, before.linksMet)
+                    let delta = cand_e - cur_e
+
+                    let accept_move = if delta <= 0.0 {
+                        true
+                    } else {
+                        rng = lcg_next(rng)
+                        let u = rng.to_f64() / 2147483648.0
+                        u < exp_neg(delta / temp)
+                    }
+
+                    if accept_move {
+                        cur_e = cand_e
+                        let valid = m.allConnected && m.linksMet >= before.linksMet
+                        if valid && (!best_metrics.allConnected || is_strictly_better(m, best_metrics)) {
+                            let k: u64 = 0
+                            while k < n {
+                                best[k] = current[k]
+                                k = k + 1
+                            }
+                            best_metrics = m
+                        }
+                    } else {
+                        current[b_idx] = current[a_idx]
+                        current[a_idx] = tmp
+                    }
+                }
+                temp = temp * cooling
+                step = step + 1
+            }
+        }
+    } else {
+        let improved = true
+        let pass: i64 = 0
+        while improved && pass < 24 {
+            improved = false
+            pass = pass + 1
+            i = 0
+            while i < n {
+                if !req.cells[i].frozen {
+                    let j: u64 = i + 1
+                    while j < n {
+                        if !req.cells[j].frozen && best[i] != best[j] {
+                            let tmp = best[i]
+                            best[i] = best[j]
+                            best[j] = tmp
+
+                            let m = evaluate(req, best)
+                            let valid = m.allConnected && m.linksMet >= before.linksMet
+                            if valid && is_strictly_better(m, best_metrics) {
+                                best_metrics = m
+                                improved = true
+                            } else {
+                                best[j] = best[i]
+                                best[i] = tmp
+                            }
+                        }
+                        j = j + 1
+                    }
+                }
+                i = i + 1
+            }
         }
     }
 
     let accepted =
         best_metrics.allConnected
         && best_metrics.linksMet >= before.linksMet
-        && is_strictly_better(best_metrics, before)
+        && (is_strictly_better(best_metrics, before) || (!before.allConnected && best_metrics.allConnected))
 
     let final_cells: Vec<PatchCell> = Vec.with_capacity(n)
     i = 0
@@ -366,16 +466,21 @@ pub fn optimize_patch(req: PatchRequest) -> PatchResponse {
     }
 
     let final_metrics = if accepted { best_metrics } else { before }
-    let reason = if accepted {
-        "Accepted: internal boundary edges ${before.internalBoundaryEdges} -> ${final_metrics.internalBoundaryEdges}, tails ${before.tailCells} -> ${final_metrics.tailCells} (exact areas, connectivity, and ${final_metrics.linksMet}/${final_metrics.linksTotal} links preserved)."
+    let engine_name = if use_sa {
+        "Hyworks.Solver.Blood (PatchHandoff v1.0 simulated annealing, seed=${seed})"
     } else {
-        "Rejected: no feasible area-preserving swap improved boundary edges or tail count while preserving connectivity and required links."
+        "Hyworks.Solver.Blood (PatchHandoff v1.0 exact-area frontier swap)"
+    }
+    let reason = if accepted {
+        "Accepted: internal boundary edges ${before.internalBoundaryEdges} -> ${final_metrics.internalBoundaryEdges}, tails ${before.tailCells} -> ${final_metrics.tailCells}, connected ${before.allConnected} -> ${final_metrics.allConnected} (${final_metrics.linksMet}/${final_metrics.linksTotal} links preserved)."
+    } else {
+        "Rejected: no feasible area-preserving move improved boundary edges, tail count, or connectivity while preserving required links."
     }
 
     PatchResponse {
         schemaVersion: "1.0",
         patchId: req.patchId.clone(),
-        engine: "Hyworks.Solver.Blood (PatchHandoff v1.0 exact-area frontier swap)",
+        engine: engine_name,
         orientation: req.orientation.clone(),
         accepted: accepted,
         reason: reason,
@@ -385,11 +490,17 @@ pub fn optimize_patch(req: PatchRequest) -> PatchResponse {
     }
 }
 
+pub fn optimize_patch(req: PatchRequest) -> PatchResponse {
+    optimize_patch_with_strategy(req, "greedy", 42)
+}
+
 pub fn main() fails { std.sys.IoError, std.Malformed, std.json.Bad } {
     provide { std.sys.Host } {
         let args = std.os.args()
         let patch_in = ""
         let patch_out = ""
+        let strategy = "greedy"
+        let seed: i64 = 42
         let quiet = false
         let i: u64 = 0
         while i < args.len() {
@@ -399,6 +510,12 @@ pub fn main() fails { std.sys.IoError, std.Malformed, std.json.Bad } {
                 i = i + 2
             } else if a == "--patch-out" && i + 1 < args.len() {
                 patch_out = args[i + 1].clone()
+                i = i + 2
+            } else if a == "--strategy" && i + 1 < args.len() {
+                strategy = args[i + 1].clone()
+                i = i + 2
+            } else if a == "--seed" && i + 1 < args.len() {
+                seed = try { std.num.parse_i64(args[i + 1])? } catch { _ => 42 }
                 i = i + 2
             } else if a == "--quiet" {
                 quiet = true
@@ -410,7 +527,7 @@ pub fn main() fails { std.sys.IoError, std.Malformed, std.json.Bad } {
 
         if patch_in.is_empty() {
             std.sys.Stdio.eprintln("Hyworks.Solver.Blood — PatchHandoff v1.0 solver CLI")
-            std.sys.Stdio.eprintln("Usage: blood run solvers/blood/patch_handoff.blood -- --patch-in <request.json> [--patch-out <response.json>] [--quiet]")
+            std.sys.Stdio.eprintln("Usage: blood run solvers/blood/patch_handoff.blood -- --patch-in <request.json> [--patch-out <response.json>] [--strategy greedy|sa] [--seed 42] [--quiet]")
             return
         }
 
@@ -422,12 +539,12 @@ pub fn main() fails { std.sys.IoError, std.Malformed, std.json.Bad } {
 
         let raw = std.sys.Fs.read_text(patch_in)?
         let req = std.json.decode<PatchRequest>(raw)?
-        let resp = optimize_patch(req)
+        let resp = optimize_patch_with_strategy(req, strategy, seed)
         let encoded = std.json.encode<PatchResponse>(resp)
         std.sys.write_text(out_file, encoded)?
 
         if !quiet {
-            std.sys.Stdio.eprintln("Hyworks.Solver.Blood [${resp.patchId}]: accepted=${resp.accepted}")
+            std.sys.Stdio.eprintln("${resp.engine} [${resp.patchId}]: accepted=${resp.accepted}")
         }
     }
 }
