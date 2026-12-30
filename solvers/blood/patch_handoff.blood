@@ -251,12 +251,12 @@ fn evaluate(req: PatchRequest, assigns: Vec<i64>) -> PatchMetrics {
         let rid = req.rooms[ri].id
         let expected = room_counts.lookup(rid) ?? 0
         if expected > 1 {
-            let start_key: i64 = 0
+            let start_idx: u64 = 0
             let found = false
             i = 0
             while i < total_nodes && !found {
                 if all_r[i] == rid {
-                    start_key = pack_xy(all_x[i], all_y[i])
+                    start_idx = i
                     found = true
                 }
                 i = i + 1
@@ -266,16 +266,7 @@ fn evaluate(req: PatchRequest, assigns: Vec<i64>) -> PatchMetrics {
                 let visited: Set<i64> = Set.new()
                 let qx: Vec<i64> = Vec.new()
                 let qy: Vec<i64> = Vec.new()
-                let start_idx: u64 = 0
-                i = 0
-                while i < total_nodes {
-                    if all_r[i] == rid {
-                        start_idx = i
-                        break
-                    }
-                    i = i + 1
-                }
-                let _ = visited.insert(start_key)
+                let _ = visited.insert(pack_xy(all_x[start_idx], all_y[start_idx]))
                 qx.push(all_x[start_idx])
                 qy.push(all_y[start_idx])
                 let head: u64 = 0

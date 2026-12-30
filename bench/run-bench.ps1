@@ -36,6 +36,25 @@ if (-not (Test-Path $fsharpDll)) {
 $patchFiles = Get-ChildItem -Path $patchesPath -Filter "*.json" | Sort-Object Name
 $results = @()
 
+function New-BenchResult {
+    param(
+        [string]$Solver,
+        $Response,
+        [double]$ElapsedMs
+    )
+    [PSCustomObject]@{
+        Solver        = $Solver
+        PatchId       = $Response.patchId
+        Orientation   = $Response.orientation
+        Accepted      = $Response.accepted
+        BoundaryDelta = "$($Response.metricsBefore.internalBoundaryEdges)->$($Response.metricsAfter.internalBoundaryEdges)"
+        TailsDelta    = "$($Response.metricsBefore.tailCells)->$($Response.metricsAfter.tailCells)"
+        Links         = "$($Response.metricsAfter.linksMet)/$($Response.metricsAfter.linksTotal)"
+        Connected     = $Response.metricsAfter.allConnected
+        ElapsedMs     = [math]::Round($ElapsedMs, 2)
+    }
+}
+
 foreach ($pf in $patchFiles) {
     $req = Get-Content $pf.FullName -Raw | ConvertFrom-Json
     $respFile = Join-Path $fsharpOutDir ($pf.BaseName + ".response.json")
@@ -53,18 +72,7 @@ foreach ($pf in $patchFiles) {
     if ($resp.schemaVersion -ne "1.0" -or $resp.patchId -ne $req.patchId -or $resp.cells.Count -ne $req.cells.Count) {
         throw "Contract check failed for $($pf.Name)"
     }
-
-    $results += [PSCustomObject]@{
-        Solver        = "fsharp"
-        PatchId       = $resp.patchId
-        Orientation   = $resp.orientation
-        Accepted      = $resp.accepted
-        BoundaryDelta = "$($resp.metricsBefore.internalBoundaryEdges)->$($resp.metricsAfter.internalBoundaryEdges)"
-        TailsDelta    = "$($resp.metricsBefore.tailCells)->$($resp.metricsAfter.tailCells)"
-        Links         = "$($resp.metricsAfter.linksMet)/$($resp.metricsAfter.linksTotal)"
-        Connected     = $resp.metricsAfter.allConnected
-        ElapsedMs     = [math]::Round($sw.Elapsed.TotalMilliseconds, 2)
-    }
+    $results += New-BenchResult -Solver "fsharp" -Response $resp -ElapsedMs $sw.Elapsed.TotalMilliseconds
 
     $saRespFile = Join-Path $fsharpSaOutDir ($pf.BaseName + ".response.json")
     $sw = [System.Diagnostics.Stopwatch]::StartNew()
@@ -77,17 +85,7 @@ foreach ($pf in $patchFiles) {
     }
 
     $saResp = Get-Content $saRespFile -Raw | ConvertFrom-Json
-    $results += [PSCustomObject]@{
-        Solver        = "fsharp-sa"
-        PatchId       = $saResp.patchId
-        Orientation   = $saResp.orientation
-        Accepted      = $saResp.accepted
-        BoundaryDelta = "$($saResp.metricsBefore.internalBoundaryEdges)->$($saResp.metricsAfter.internalBoundaryEdges)"
-        TailsDelta    = "$($saResp.metricsBefore.tailCells)->$($saResp.metricsAfter.tailCells)"
-        Links         = "$($saResp.metricsAfter.linksMet)/$($saResp.metricsAfter.linksTotal)"
-        Connected     = $saResp.metricsAfter.allConnected
-        ElapsedMs     = [math]::Round($sw.Elapsed.TotalMilliseconds, 2)
-    }
+    $results += New-BenchResult -Solver "fsharp-sa" -Response $saResp -ElapsedMs $sw.Elapsed.TotalMilliseconds
 }
 
 if ($IncludeHyquan) {
@@ -120,17 +118,7 @@ if ($IncludeHyquan) {
             }
 
             $resp = Get-Content $respFile -Raw | ConvertFrom-Json
-            $results += [PSCustomObject]@{
-                Solver        = "hyquan"
-                PatchId       = $resp.patchId
-                Orientation   = $resp.orientation
-                Accepted      = $resp.accepted
-                BoundaryDelta = "$($resp.metricsBefore.internalBoundaryEdges)->$($resp.metricsAfter.internalBoundaryEdges)"
-                TailsDelta    = "$($resp.metricsBefore.tailCells)->$($resp.metricsAfter.tailCells)"
-                Links         = "$($resp.metricsAfter.linksMet)/$($resp.metricsAfter.linksTotal)"
-                Connected     = $resp.metricsAfter.allConnected
-                ElapsedMs     = [math]::Round($sw.Elapsed.TotalMilliseconds, 2)
-            }
+            $results += New-BenchResult -Solver "hyquan" -Response $resp -ElapsedMs $sw.Elapsed.TotalMilliseconds
         }
     } else {
         Write-Host "Skipping Hyquan.Cli (sibling ..\Hyquan\cli\Hyquan.Cli.fsproj not found)." -ForegroundColor Yellow
@@ -142,7 +130,7 @@ $bloodCmd = Get-Command blood -ErrorAction SilentlyContinue
 $useWslBlood = $false
 $wslCmd = Get-Command wsl -ErrorAction SilentlyContinue
 if ($wslCmd) {
-    wsl -d Ubuntu test -x /home/vykrum/.blood/bin/blood 2>$null
+    wsl -d Ubuntu bash -c 'test -x "$HOME/.blood/bin/blood"' 2>$null
     if ($LASTEXITCODE -eq 0) {
         $useWslBlood = $true
     }
@@ -150,18 +138,16 @@ if ($wslCmd) {
 
 if ($bloodCmd -or $useWslBlood) {
     New-Item -ItemType Directory -Force -Path $bloodOutDir | Out-Null
-    $bloodSrc = Join-Path $repoRoot "solvers\blood\patch_handoff.blood"
     $bloodBin = Join-Path $bloodOutDir "hyworks_blood"
 
     if ($useWslBlood) {
         $drive = $repoRoot.Path.Substring(0, 1).ToLowerInvariant()
         $rest = ($repoRoot.Path.Substring(2)) -replace '\\', '/'
         $wslRoot = "/mnt/$drive$rest"
-        $wslSrc = "$wslRoot/solvers/blood/patch_handoff.blood"
         $wslBin = "$wslRoot/bench/out/blood/hyworks_blood"
 
         Write-Host "Building Hyworks.Solver.Blood in WSL (release)..." -ForegroundColor Cyan
-        wsl -d Ubuntu bash -c "cd '$wslRoot/solvers/blood' && /home/vykrum/.blood/bin/blood build patch_handoff.blood -o '$wslBin' --release"
+        wsl -d Ubuntu bash -c "cd '$wslRoot/solvers/blood' && `"`$HOME/.blood/bin/blood`" build patch_handoff.blood -o '$wslBin' --release"
         if ($LASTEXITCODE -ne 0) {
             throw "Failed to build Blood solver in WSL"
         }
@@ -180,17 +166,7 @@ if ($bloodCmd -or $useWslBlood) {
             }
 
             $resp = Get-Content $respFile -Raw | ConvertFrom-Json
-            $results += [PSCustomObject]@{
-                Solver        = "blood"
-                PatchId       = $resp.patchId
-                Orientation   = $resp.orientation
-                Accepted      = $resp.accepted
-                BoundaryDelta = "$($resp.metricsBefore.internalBoundaryEdges)->$($resp.metricsAfter.internalBoundaryEdges)"
-                TailsDelta    = "$($resp.metricsBefore.tailCells)->$($resp.metricsAfter.tailCells)"
-                Links         = "$($resp.metricsAfter.linksMet)/$($resp.metricsAfter.linksTotal)"
-                Connected     = $resp.metricsAfter.allConnected
-                ElapsedMs     = [math]::Round($sw.Elapsed.TotalMilliseconds, 2)
-            }
+            $results += New-BenchResult -Solver "blood" -Response $resp -ElapsedMs $sw.Elapsed.TotalMilliseconds
         }
     } else {
         Write-Host "Building Hyworks.Solver.Blood (release)..." -ForegroundColor Cyan
@@ -215,17 +191,7 @@ if ($bloodCmd -or $useWslBlood) {
             }
 
             $resp = Get-Content $respFile -Raw | ConvertFrom-Json
-            $results += [PSCustomObject]@{
-                Solver        = "blood"
-                PatchId       = $resp.patchId
-                Orientation   = $resp.orientation
-                Accepted      = $resp.accepted
-                BoundaryDelta = "$($resp.metricsBefore.internalBoundaryEdges)->$($resp.metricsAfter.internalBoundaryEdges)"
-                TailsDelta    = "$($resp.metricsBefore.tailCells)->$($resp.metricsAfter.tailCells)"
-                Links         = "$($resp.metricsAfter.linksMet)/$($resp.metricsAfter.linksTotal)"
-                Connected     = $resp.metricsAfter.allConnected
-                ElapsedMs     = [math]::Round($sw.Elapsed.TotalMilliseconds, 2)
-            }
+            $results += New-BenchResult -Solver "blood" -Response $resp -ElapsedMs $sw.Elapsed.TotalMilliseconds
         }
     }
 } else {

@@ -6,7 +6,7 @@ Full [Blood](https://blood-lang.org/) 0.0.28 CLI solver implementing Hyquan's `P
 
 ```powershell
 # Run directly on a patch request
-wsl -d Ubuntu bash -c "cd /mnt/c/Users/vykru/source/repos/Hyworks && /home/vykrum/.blood/bin/blood run solvers/blood/patch_handoff.blood -- --patch-in patches/L0-frontier-01.json --patch-out bench/out/blood/L0-frontier-01.response.json"
+wsl -d Ubuntu bash -c 'cd /path/to/Hyworks && "$HOME/.blood/bin/blood" run solvers/blood/patch_handoff.blood -- --patch-in patches/L0-frontier-01.json --patch-out bench/out/blood/L0-frontier-01.response.json'
 ```
 
-`bench/run-bench.ps1` automatically detects `blood` (either on Windows `PATH` or in WSL Ubuntu at `/home/vykrum/.blood/bin/blood`), builds an optimized binary, runs every fixture in `patches/*.json`, and includes `blood` side-by-side with `fsharp`, `fsharp-sa`, and `hyquan`.
+`bench/run-bench.ps1` automatically detects `blood` (either in WSL Ubuntu at `$HOME/.blood/bin/blood` or on Windows `PATH`), builds an optimized binary, runs every fixture in `patches/*.json`, and includes `blood` side-by-side with `fsharp`, `fsharp-sa`, and `hyquan`.

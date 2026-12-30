@@ -318,6 +318,3 @@ module PatchHandoff =
                 printfn "  Reason: %s" resp.reason
                 printfn "  Wrote:  %s" outPath
             0
-
-    let runFiles (inPath: string) (outPath: string) (quiet: bool) : int =
-        runFilesWithStrategy "greedy" 42 inPath outPath quiet
