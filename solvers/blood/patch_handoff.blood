@@ -1,68 +1,72 @@
-// Hyworks.Solver.Blood — PatchHandoff v1.0 prototype kernel
+// Hyworks.Solver.Blood — PatchHandoff v1.0 CLI solver (Blood 0.0.28)
 //
-// Mirrors the zero-coupling Hyquan PatchHandoff contract:
-//   - Orientation offsets: VR (pointy-top) and HR (flat-top)
-//   - Metrics: internalBoundaryEdges, tailCells, linksMet, linksTotal, allConnected
-//   - Optimizer: exact-area pairwise frontier swap preserving frozen cells,
-//                connectivity, and required links
-//
-// Side-effecting trace events are expressed with Blood algebraic effects so
-// benchmarking and tests can swap handlers cleanly without touching solver logic.
+// Zero-coupling CLI matching Hyquan's PatchHandoff v1.0 JSON contract:
+//   blood run solvers/blood/patch_handoff.blood -- --patch-in <req.json> --patch-out <resp.json> [--quiet]
 
-struct Offset {
-    dx: i32,
-    dy: i32,
+namespace hyworks_blood
+
+@derive(std.Json)
+pub struct RoomSpec {
+    id: i64,
+    label: str,
+    targetCells: i64,
 }
 
-struct PatchCell {
-    x: i32,
-    y: i32,
-    room_id: i32,
+@derive(Copy, std.Json)
+pub struct PatchCell {
+    x: i64,
+    y: i64,
+    roomId: i64,
     frozen: bool,
 }
 
-struct LinkPair {
-    room_a: i32,
-    room_b: i32,
+@derive(Copy, std.Json)
+pub struct BorderCell {
+    x: i64,
+    y: i64,
+    roomId: i64,
 }
 
-struct PatchMetrics {
-    internal_boundary_edges: i32,
-    tail_cells: i32,
-    links_met: i32,
-    links_total: i32,
-    all_connected: bool,
+@derive(std.Json)
+pub struct PatchRequest {
+    schemaVersion: str,
+    patchId: str,
+    orientation: str,
+    level: i64,
+    rooms: Vec<RoomSpec>,
+    requiredLinks: Vec<Vec<i64>>,
+    cells: Vec<PatchCell>,
+    frozenBorder: Vec<BorderCell>,
 }
 
-effect SolverTrace {
-    op on_swap_accepted(pass: i32, i: i32, j: i32, boundary: i32, tails: i32) -> unit;
+@derive(Copy, std.Json)
+pub struct PatchMetrics {
+    internalBoundaryEdges: i64,
+    tailCells: i64,
+    linksMet: i64,
+    linksTotal: i64,
+    allConnected: bool,
 }
 
-deep handler SilentTrace for SolverTrace {
-    return(x) { x }
-    op on_swap_accepted(_pass: i32, _i: i32, _j: i32, _boundary: i32, _tails: i32) {
-        resume(())
-    }
+@derive(std.Json)
+pub struct PatchResponse {
+    schemaVersion: str,
+    patchId: str,
+    engine: str,
+    orientation: str,
+    accepted: bool,
+    reason: str,
+    metricsBefore: PatchMetrics,
+    metricsAfter: PatchMetrics,
+    cells: Vec<PatchCell>,
 }
 
-deep handler CountingTrace for SolverTrace {
-    let mut accepted_swaps: i32 = 0
-
-    return(x) {
-        accepted_swaps
-    }
-
-    op on_swap_accepted(_pass: i32, _i: i32, _j: i32, _boundary: i32, _tails: i32) {
-        accepted_swaps += 1
-        resume(())
-    }
+fn is_hr(orientation: str) -> bool {
+    let trimmed = orientation.trim()
+    trimmed.starts_with("H") || trimmed.starts_with("h")
 }
 
-fn is_hr(orientation_code: i32) -> bool {
-    orientation_code == 1
-}
-
-fn offset_dx(hr: bool, k: i32) -> i32 {
+fn offset_dx(hr: bool, k: i64) -> i64 {
     if hr {
         if k == 0 { 0 }
         else if k == 1 { -2 }
@@ -80,7 +84,7 @@ fn offset_dx(hr: bool, k: i32) -> i32 {
     }
 }
 
-fn offset_dy(hr: bool, k: i32) -> i32 {
+fn offset_dy(hr: bool, k: i64) -> i64 {
     if hr {
         if k == 0 { 2 }
         else if k == 1 { 1 }
@@ -98,217 +102,354 @@ fn offset_dy(hr: bool, k: i32) -> i32 {
     }
 }
 
-fn are_neighbors(hr: bool, x1: i32, y1: i32, x2: i32, y2: i32) -> bool {
-    let mut k: i32 = 0
-    while k < 6 {
-        if x1 + offset_dx(hr, k) == x2 && y1 + offset_dy(hr, k) == y2 {
-            return true
-        }
-        k += 1
-    }
-    false
+fn pack_xy(x: i64, y: i64) -> i64 {
+    (x + 10000) * 100000 + (y + 10000)
 }
 
 fn is_strictly_better(candidate: PatchMetrics, baseline: PatchMetrics) -> bool {
-    candidate.internal_boundary_edges < baseline.internal_boundary_edges
-        || (candidate.internal_boundary_edges == baseline.internal_boundary_edges
-            && candidate.tail_cells < baseline.tail_cells)
+    candidate.internalBoundaryEdges < baseline.internalBoundaryEdges
+        || (candidate.internalBoundaryEdges == baseline.internalBoundaryEdges
+            && candidate.tailCells < baseline.tailCells)
 }
 
-fn find_cell_owner(xs: [i32; 7], ys: [i32; 7], assigns: [i32; 7], qx: i32, qy: i32) -> i32 {
-    let mut i: i32 = 0
-    while i < 7 {
-        if xs[i] == qx && ys[i] == qy {
-            return assigns[i]
-        }
-        i += 1
-    }
-    -1
-}
+fn evaluate(req: PatchRequest, assigns: Vec<i64>) -> PatchMetrics {
+    let hr = is_hr(req.orientation)
+    let n_cells = req.cells.len()
+    let n_border = req.frozenBorder.len()
 
-fn room_size(assigns: [i32; 7], rid: i32) -> i32 {
-    let mut count: i32 = 0
-    let mut i: i32 = 0
-    while i < 7 {
-        if assigns[i] == rid {
-            count += 1
-        }
-        i += 1
-    }
-    count
-}
+    let owner: Map<i64, i64> = Map.new()
+    let room_counts: Map<i64, i64> = Map.new()
 
-fn room_connected(hr: bool, xs: [i32; 7], ys: [i32; 7], assigns: [i32; 7], rid: i32) -> bool {
-    let target = room_size(assigns, rid)
-    if target <= 1 {
-        return true
-    }
-
-    let mut visited: [bool; 7] = [false, false, false, false, false, false, false]
-    let mut queue: [i32; 7] = [0, 0, 0, 0, 0, 0, 0]
-    let mut head: i32 = 0
-    let mut tail: i32 = 0
-
-    let mut start: i32 = -1
-    let mut i: i32 = 0
-    while i < 7 && start < 0 {
-        if assigns[i] == rid {
-            start = i
-        }
-        i += 1
-    }
-
-    visited[start] = true
-    queue[tail] = start
-    tail += 1
-
-    while head < tail {
-        let cur = queue[head]
-        head += 1
-        let mut nxt: i32 = 0
-        while nxt < 7 {
-            if !visited[nxt]
-                && assigns[nxt] == rid
-                && are_neighbors(hr, xs[cur], ys[cur], xs[nxt], ys[nxt])
-            {
-                visited[nxt] = true
-                queue[tail] = nxt
-                tail += 1
-            }
-            nxt += 1
-        }
-    }
-
-    tail == target
-}
-
-fn link_met(hr: bool, xs: [i32; 7], ys: [i32; 7], assigns: [i32; 7], a: i32, b: i32) -> bool {
-    let mut i: i32 = 0
-    while i < 7 {
-        if assigns[i] == a {
-            let mut j: i32 = 0
-            while j < 7 {
-                if assigns[j] == b && are_neighbors(hr, xs[i], ys[i], xs[j], ys[j]) {
-                    return true
-                }
-                j += 1
-            }
-        }
-        i += 1
-    }
-    false
-}
-
-fn evaluate_vr7(xs: [i32; 7], ys: [i32; 7], assigns: [i32; 7]) -> PatchMetrics {
-    let hr = false
-    let mut boundary: i32 = 0
-    let mut tails: i32 = 0
-
-    let mut i: i32 = 0
-    while i < 7 {
+    let i: u64 = 0
+    while i < n_cells {
+        let c = req.cells[i]
         let rid = assigns[i]
-        let mut same_deg: i32 = 0
-        let mut k: i32 = 0
-        while k < 6 {
-            let n_rid = find_cell_owner(xs, ys, assigns, xs[i] + offset_dx(hr, k), ys[i] + offset_dy(hr, k))
-            if n_rid > rid {
-                boundary += 1
-            }
-            if n_rid == rid {
-                same_deg += 1
-            }
-            k += 1
-        }
-        if room_size(assigns, rid) >= 3 && same_deg <= 1 {
-            tails += 1
-        }
-        i += 1
+        owner.insert(pack_xy(c.x, c.y), rid)
+        let prev = room_counts.lookup(rid) ?? 0
+        room_counts.insert(rid, prev + 1)
+        i = i + 1
     }
 
-    let mut links: i32 = 0
-    if link_met(hr, xs, ys, assigns, 0, 1) { links += 1 }
-    if link_met(hr, xs, ys, assigns, 0, 2) { links += 1 }
+    let bi: u64 = 0
+    while bi < n_border {
+        let b = req.frozenBorder[bi]
+        owner.insert(pack_xy(b.x, b.y), b.roomId)
+        let prev = room_counts.lookup(b.roomId) ?? 0
+        room_counts.insert(b.roomId, prev + 1)
+        bi = bi + 1
+    }
 
-    let conn = room_connected(hr, xs, ys, assigns, 0)
-        && room_connected(hr, xs, ys, assigns, 1)
-        && room_connected(hr, xs, ys, assigns, 2)
+    // Build combined coordinate list for iteration over cells + frozen border
+    let all_x: Vec<i64> = Vec.with_capacity(n_cells + n_border)
+    let all_y: Vec<i64> = Vec.with_capacity(n_cells + n_border)
+    let all_r: Vec<i64> = Vec.with_capacity(n_cells + n_border)
+
+    i = 0
+    while i < n_cells {
+        let c = req.cells[i]
+        all_x.push(c.x)
+        all_y.push(c.y)
+        all_r.push(assigns[i])
+        i = i + 1
+    }
+    bi = 0
+    while bi < n_border {
+        let b = req.frozenBorder[bi]
+        all_x.push(b.x)
+        all_y.push(b.y)
+        all_r.push(b.roomId)
+        bi = bi + 1
+    }
+
+    let total_nodes = all_x.len()
+
+    // Internal boundary edges across patch + frozen border
+    let boundary: i64 = 0
+    i = 0
+    while i < total_nodes {
+        let cx = all_x[i]
+        let cy = all_y[i]
+        let rid = all_r[i]
+        let k: i64 = 0
+        while k < 6 {
+            let n_key = pack_xy(cx + offset_dx(hr, k), cy + offset_dy(hr, k))
+            if owner.lookup(n_key) is .Some(n_rid) {
+                if n_rid > rid {
+                    boundary = boundary + 1
+                }
+            }
+            k = k + 1
+        }
+        i = i + 1
+    }
+
+    // Protruding 1-neighbor tails (same-room degree <= 1 for rooms with >= 3 cells)
+    let tails: i64 = 0
+    i = 0
+    while i < n_cells {
+        let c = req.cells[i]
+        let rid = assigns[i]
+        let r_size = room_counts.lookup(rid) ?? 0
+        if r_size >= 3 {
+            let same_deg: i64 = 0
+            let k: i64 = 0
+            while k < 6 {
+                let n_key = pack_xy(c.x + offset_dx(hr, k), c.y + offset_dy(hr, k))
+                if owner.lookup(n_key) is .Some(n_rid) {
+                    if n_rid == rid {
+                        same_deg = same_deg + 1
+                    }
+                }
+                k = k + 1
+            }
+            if same_deg <= 1 {
+                tails = tails + 1
+            }
+        }
+        i = i + 1
+    }
+
+    // Required neighbor links
+    let links_total = req.requiredLinks.len()
+    let links_met: i64 = 0
+    let li: u64 = 0
+    while li < links_total {
+        let pair = req.requiredLinks[li]
+        if pair.len() >= 2 {
+            let a = pair[0]
+            let b = pair[1]
+            let hit = false
+            i = 0
+            while i < total_nodes && !hit {
+                if all_r[i] == a {
+                    let cx = all_x[i]
+                    let cy = all_y[i]
+                    let k: i64 = 0
+                    while k < 6 && !hit {
+                        let n_key = pack_xy(cx + offset_dx(hr, k), cy + offset_dy(hr, k))
+                        if owner.lookup(n_key) is .Some(n_rid) {
+                            if n_rid == b {
+                                hit = true
+                            }
+                        }
+                        k = k + 1
+                    }
+                }
+                i = i + 1
+            }
+            if hit {
+                links_met = links_met + 1
+            }
+        }
+        li = li + 1
+    }
+
+    // Internal connectivity per room (including frozen border)
+    let all_conn = true
+    let ri: u64 = 0
+    while ri < req.rooms.len() && all_conn {
+        let rid = req.rooms[ri].id
+        let expected = room_counts.lookup(rid) ?? 0
+        if expected > 1 {
+            let start_key: i64 = 0
+            let found = false
+            i = 0
+            while i < total_nodes && !found {
+                if all_r[i] == rid {
+                    start_key = pack_xy(all_x[i], all_y[i])
+                    found = true
+                }
+                i = i + 1
+            }
+
+            if found {
+                let visited: Set<i64> = Set.new()
+                let qx: Vec<i64> = Vec.new()
+                let qy: Vec<i64> = Vec.new()
+                let start_idx: u64 = 0
+                i = 0
+                while i < total_nodes {
+                    if all_r[i] == rid {
+                        start_idx = i
+                        break
+                    }
+                    i = i + 1
+                }
+                let _ = visited.insert(start_key)
+                qx.push(all_x[start_idx])
+                qy.push(all_y[start_idx])
+                let head: u64 = 0
+                while head < qx.len() {
+                    let cx = qx[head]
+                    let cy = qy[head]
+                    head = head + 1
+                    let k: i64 = 0
+                    while k < 6 {
+                        let nx = cx + offset_dx(hr, k)
+                        let ny = cy + offset_dy(hr, k)
+                        let n_key = pack_xy(nx, ny)
+                        if owner.lookup(n_key) is .Some(n_rid) {
+                            if n_rid == rid && !visited.contains(n_key) {
+                                let _ = visited.insert(n_key)
+                                qx.push(nx)
+                                qy.push(ny)
+                            }
+                        }
+                        k = k + 1
+                    }
+                }
+                let vis_count: i64 = visited.len().to_i64()
+                if vis_count != expected {
+                    all_conn = false
+                }
+            }
+        }
+        ri = ri + 1
+    }
 
     PatchMetrics {
-        internal_boundary_edges: boundary,
-        tail_cells: tails,
-        links_met: links,
-        links_total: 2,
-        all_connected: conn,
+        internalBoundaryEdges: boundary,
+        tailCells: tails,
+        linksMet: links_met,
+        linksTotal: links_total.to_i64(),
+        allConnected: all_conn,
     }
 }
 
-fn optimize_vr7(
-    xs: [i32; 7],
-    ys: [i32; 7],
-    frozen: [bool; 7],
-    mut best: [i32; 7],
-) -> PatchMetrics / {SolverTrace} {
-    let before = evaluate_vr7(xs, ys, best)
-    let mut best_metrics = before
-    let mut improved = true
-    let mut pass: i32 = 0
+pub fn optimize_patch(req: PatchRequest) -> PatchResponse {
+    let n = req.cells.len()
+    let best: Vec<i64> = Vec.with_capacity(n)
+    let i: u64 = 0
+    while i < n {
+        best.push(req.cells[i].roomId)
+        i = i + 1
+    }
 
+    let before = evaluate(req, best)
+    let best_metrics = before
+
+    let improved = true
+    let pass: i64 = 0
     while improved && pass < 24 {
         improved = false
-        pass += 1
-        let mut i: i32 = 0
-        while i < 7 {
-            if !frozen[i] {
-                let mut j: i32 = i + 1
-                while j < 7 {
-                    if !frozen[j] && best[i] != best[j] {
+        pass = pass + 1
+        i = 0
+        while i < n {
+            if !req.cells[i].frozen {
+                let j: u64 = i + 1
+                while j < n {
+                    if !req.cells[j].frozen && best[i] != best[j] {
                         let tmp = best[i]
                         best[i] = best[j]
                         best[j] = tmp
 
-                        let m = evaluate_vr7(xs, ys, best)
-                        let valid = m.all_connected && m.links_met >= before.links_met
+                        let m = evaluate(req, best)
+                        let valid = m.allConnected && m.linksMet >= before.linksMet
                         if valid && is_strictly_better(m, best_metrics) {
                             best_metrics = m
                             improved = true
-                            perform SolverTrace.on_swap_accepted(
-                                pass,
-                                i,
-                                j,
-                                m.internal_boundary_edges,
-                                m.tail_cells,
-                            )
                         } else {
                             best[j] = best[i]
                             best[i] = tmp
                         }
                     }
-                    j += 1
+                    j = j + 1
                 }
             }
-            i += 1
+            i = i + 1
         }
     }
 
-    best_metrics
+    let accepted =
+        best_metrics.allConnected
+        && best_metrics.linksMet >= before.linksMet
+        && is_strictly_better(best_metrics, before)
+
+    let final_cells: Vec<PatchCell> = Vec.with_capacity(n)
+    i = 0
+    while i < n {
+        let src = req.cells[i]
+        let rid = if accepted { best[i] } else { src.roomId }
+        final_cells.push(PatchCell { x: src.x, y: src.y, roomId: rid, frozen: src.frozen })
+        i = i + 1
+    }
+
+    let final_metrics = if accepted { best_metrics } else { before }
+    let reason = if accepted {
+        "Accepted: internal boundary edges ${before.internalBoundaryEdges} -> ${final_metrics.internalBoundaryEdges}, tails ${before.tailCells} -> ${final_metrics.tailCells} (exact areas, connectivity, and ${final_metrics.linksMet}/${final_metrics.linksTotal} links preserved)."
+    } else {
+        "Rejected: no feasible area-preserving swap improved boundary edges or tail count while preserving connectivity and required links."
+    }
+
+    PatchResponse {
+        schemaVersion: "1.0",
+        patchId: req.patchId.clone(),
+        engine: "Hyworks.Solver.Blood (PatchHandoff v1.0 exact-area frontier swap)",
+        orientation: req.orientation.clone(),
+        accepted: accepted,
+        reason: reason,
+        metricsBefore: before,
+        metricsAfter: final_metrics,
+        cells: final_cells,
+    }
 }
 
-// Self-check fixture mirroring patches/L0-frontier-01.json
-fn main() -> i32 {
-    let xs: [i32; 7] = [0, 2, 1, -1, -2, -1, 1]
-    let ys: [i32; 7] = [0, 0, 2, 2, 0, -2, -2]
-    let frozen: [bool; 7] = [false, false, false, false, false, false, false]
-    let initial: [i32; 7] = [0, 1, 2, 0, 1, 2, 0]
+pub fn main() fails { std.sys.IoError, std.Malformed, std.json.Bad } {
+    provide { std.sys.Host } {
+        let args = std.os.args()
+        let patch_in = ""
+        let patch_out = ""
+        let quiet = false
+        let i: u64 = 0
+        while i < args.len() {
+            let a = args[i]
+            if a == "--patch-in" && i + 1 < args.len() {
+                patch_in = args[i + 1].clone()
+                i = i + 2
+            } else if a == "--patch-out" && i + 1 < args.len() {
+                patch_out = args[i + 1].clone()
+                i = i + 2
+            } else if a == "--quiet" {
+                quiet = true
+                i = i + 1
+            } else {
+                i = i + 1
+            }
+        }
 
-    let _swaps = with CountingTrace handle {
-        let _after = optimize_vr7(xs, ys, frozen, initial)
-        0
-    }
+        if patch_in.is_empty() {
+            std.sys.Stdio.eprintln("Hyworks.Solver.Blood — PatchHandoff v1.0 solver CLI")
+            std.sys.Stdio.eprintln("Usage: blood run solvers/blood/patch_handoff.blood -- --patch-in <request.json> [--patch-out <response.json>] [--quiet]")
+            return
+        }
 
-    let before = evaluate_vr7(xs, ys, initial)
-    if before.internal_boundary_edges == 10 && before.tail_cells == 2 {
-        0
-    } else {
-        1
+        let out_file = if patch_out.is_empty() {
+            patch_in.replace(".json", ".response.json")
+        } else {
+            patch_out
+        }
+
+        let raw = std.sys.Fs.read_text(patch_in)?
+        let req = std.json.decode<PatchRequest>(raw)?
+        let resp = optimize_patch(req)
+        let encoded = std.json.encode<PatchResponse>(resp)
+        std.sys.write_text(out_file, encoded)?
+
+        if !quiet {
+            std.sys.Stdio.eprintln("Hyworks.Solver.Blood [${resp.patchId}]: accepted=${resp.accepted}")
+        }
     }
+}
+
+test "L0-frontier-01 matches Hyquan contract" {
+    let raw = r#"{"schemaVersion":"1.0","patchId":"L0-frontier-01","orientation":"VR","level":0,"rooms":[{"id":0,"label":"Kitchen","targetCells":3},{"id":1,"label":"Utility","targetCells":2},{"id":2,"label":"Dining","targetCells":2}],"requiredLinks":[[0,1],[0,2]],"cells":[{"x":0,"y":0,"roomId":0,"frozen":false},{"x":2,"y":0,"roomId":1,"frozen":false},{"x":1,"y":2,"roomId":2,"frozen":false},{"x":-1,"y":2,"roomId":0,"frozen":false},{"x":-2,"y":0,"roomId":1,"frozen":false},{"x":-1,"y":-2,"roomId":2,"frozen":false},{"x":1,"y":-2,"roomId":0,"frozen":false}],"frozenBorder":[]}"#
+    let req = std.json.decode<PatchRequest>(raw)?
+    let resp = optimize_patch(req)
+    assert resp.accepted == true
+    assert resp.metricsBefore.internalBoundaryEdges == 10
+    assert resp.metricsBefore.tailCells == 2
+    assert resp.metricsAfter.internalBoundaryEdges == 7
+    assert resp.metricsAfter.tailCells == 0
+    assert resp.metricsAfter.allConnected == true
+    assert resp.metricsAfter.linksMet == 2
 }

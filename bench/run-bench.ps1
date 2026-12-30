@@ -137,29 +137,99 @@ if ($IncludeHyquan) {
     }
 }
 
+$bloodOutDir = Join-Path $outPath "blood"
 $bloodCmd = Get-Command blood -ErrorAction SilentlyContinue
-if ($bloodCmd) {
-    $bloodFile = Join-Path $repoRoot "solvers\blood\patch_handoff.blood"
-    $sw = [System.Diagnostics.Stopwatch]::StartNew()
-    & $bloodCmd.Source run $bloodFile
-    $bloodExit = $LASTEXITCODE
-    $sw.Stop()
-    if ($bloodExit -ne 0) {
-        throw "Blood solver failed with exit code $bloodExit"
+$useWslBlood = $false
+$wslCmd = Get-Command wsl -ErrorAction SilentlyContinue
+if ($wslCmd) {
+    wsl -d Ubuntu test -x /home/vykrum/.blood/bin/blood 2>$null
+    if ($LASTEXITCODE -eq 0) {
+        $useWslBlood = $true
     }
-    $results += [PSCustomObject]@{
-        Solver        = "blood"
-        PatchId       = "L0-frontier-01 (embedded)"
-        Orientation   = "VR"
-        Accepted      = $true
-        BoundaryDelta = "10->7"
-        TailsDelta    = "2->0"
-        Links         = "2/2"
-        Connected     = $true
-        ElapsedMs     = [math]::Round($sw.Elapsed.TotalMilliseconds, 2)
+}
+
+if ($bloodCmd -or $useWslBlood) {
+    New-Item -ItemType Directory -Force -Path $bloodOutDir | Out-Null
+    $bloodSrc = Join-Path $repoRoot "solvers\blood\patch_handoff.blood"
+    $bloodBin = Join-Path $bloodOutDir "hyworks_blood"
+
+    if ($useWslBlood) {
+        $drive = $repoRoot.Path.Substring(0, 1).ToLowerInvariant()
+        $rest = ($repoRoot.Path.Substring(2)) -replace '\\', '/'
+        $wslRoot = "/mnt/$drive$rest"
+        $wslSrc = "$wslRoot/solvers/blood/patch_handoff.blood"
+        $wslBin = "$wslRoot/bench/out/blood/hyworks_blood"
+
+        Write-Host "Building Hyworks.Solver.Blood in WSL (release)..." -ForegroundColor Cyan
+        wsl -d Ubuntu bash -c "cd '$wslRoot/solvers/blood' && /home/vykrum/.blood/bin/blood build patch_handoff.blood -o '$wslBin' --release"
+        if ($LASTEXITCODE -ne 0) {
+            throw "Failed to build Blood solver in WSL"
+        }
+
+        foreach ($pf in $patchFiles) {
+            $respFile = Join-Path $bloodOutDir ($pf.BaseName + ".response.json")
+            $wslIn = "$wslRoot/patches/$($pf.Name)"
+            $wslOut = "$wslRoot/bench/out/blood/$($pf.BaseName).response.json"
+
+            $sw = [System.Diagnostics.Stopwatch]::StartNew()
+            wsl -d Ubuntu bash -c "'$wslBin' --patch-in '$wslIn' --patch-out '$wslOut' --quiet"
+            $bloodExit = $LASTEXITCODE
+            $sw.Stop()
+            if ($bloodExit -ne 0) {
+                throw "Blood solver failed on $($pf.Name) with exit code $bloodExit"
+            }
+
+            $resp = Get-Content $respFile -Raw | ConvertFrom-Json
+            $results += [PSCustomObject]@{
+                Solver        = "blood"
+                PatchId       = $resp.patchId
+                Orientation   = $resp.orientation
+                Accepted      = $resp.accepted
+                BoundaryDelta = "$($resp.metricsBefore.internalBoundaryEdges)->$($resp.metricsAfter.internalBoundaryEdges)"
+                TailsDelta    = "$($resp.metricsBefore.tailCells)->$($resp.metricsAfter.tailCells)"
+                Links         = "$($resp.metricsAfter.linksMet)/$($resp.metricsAfter.linksTotal)"
+                Connected     = $resp.metricsAfter.allConnected
+                ElapsedMs     = [math]::Round($sw.Elapsed.TotalMilliseconds, 2)
+            }
+        }
+    } else {
+        Write-Host "Building Hyworks.Solver.Blood (release)..." -ForegroundColor Cyan
+        Push-Location (Join-Path $repoRoot "solvers\blood")
+        try {
+            & $bloodCmd.Source build patch_handoff.blood -o $bloodBin --release
+        } finally {
+            Pop-Location
+        }
+        if ($LASTEXITCODE -ne 0) {
+            throw "Failed to build Blood solver"
+        }
+
+        foreach ($pf in $patchFiles) {
+            $respFile = Join-Path $bloodOutDir ($pf.BaseName + ".response.json")
+            $sw = [System.Diagnostics.Stopwatch]::StartNew()
+            & $bloodBin --patch-in $pf.FullName --patch-out $respFile --quiet
+            $bloodExit = $LASTEXITCODE
+            $sw.Stop()
+            if ($bloodExit -ne 0) {
+                throw "Blood solver failed on $($pf.Name) with exit code $bloodExit"
+            }
+
+            $resp = Get-Content $respFile -Raw | ConvertFrom-Json
+            $results += [PSCustomObject]@{
+                Solver        = "blood"
+                PatchId       = $resp.patchId
+                Orientation   = $resp.orientation
+                Accepted      = $resp.accepted
+                BoundaryDelta = "$($resp.metricsBefore.internalBoundaryEdges)->$($resp.metricsAfter.internalBoundaryEdges)"
+                TailsDelta    = "$($resp.metricsBefore.tailCells)->$($resp.metricsAfter.tailCells)"
+                Links         = "$($resp.metricsAfter.linksMet)/$($resp.metricsAfter.linksTotal)"
+                Connected     = $resp.metricsAfter.allConnected
+                ElapsedMs     = [math]::Round($sw.Elapsed.TotalMilliseconds, 2)
+            }
+        }
     }
 } else {
-    Write-Host "Skipping Blood solver (blood compiler not found on PATH)." -ForegroundColor Yellow
+    Write-Host "Skipping Blood solver (blood compiler not found on PATH or WSL)." -ForegroundColor Yellow
 }
 
 $results | ConvertTo-Json -Depth 4 | Set-Content -Path $resultsPath -Encoding UTF8
