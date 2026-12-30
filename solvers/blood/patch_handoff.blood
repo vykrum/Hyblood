@@ -1,0 +1,314 @@
+// Hyworks.Solver.Blood — PatchHandoff v1.0 prototype kernel
+//
+// Mirrors the zero-coupling Hyquan PatchHandoff contract:
+//   - Orientation offsets: VR (pointy-top) and HR (flat-top)
+//   - Metrics: internalBoundaryEdges, tailCells, linksMet, linksTotal, allConnected
+//   - Optimizer: exact-area pairwise frontier swap preserving frozen cells,
+//                connectivity, and required links
+//
+// Side-effecting trace events are expressed with Blood algebraic effects so
+// benchmarking and tests can swap handlers cleanly without touching solver logic.
+
+struct Offset {
+    dx: i32,
+    dy: i32,
+}
+
+struct PatchCell {
+    x: i32,
+    y: i32,
+    room_id: i32,
+    frozen: bool,
+}
+
+struct LinkPair {
+    room_a: i32,
+    room_b: i32,
+}
+
+struct PatchMetrics {
+    internal_boundary_edges: i32,
+    tail_cells: i32,
+    links_met: i32,
+    links_total: i32,
+    all_connected: bool,
+}
+
+effect SolverTrace {
+    op on_swap_accepted(pass: i32, i: i32, j: i32, boundary: i32, tails: i32) -> unit;
+}
+
+deep handler SilentTrace for SolverTrace {
+    return(x) { x }
+    op on_swap_accepted(_pass: i32, _i: i32, _j: i32, _boundary: i32, _tails: i32) {
+        resume(())
+    }
+}
+
+deep handler CountingTrace for SolverTrace {
+    let mut accepted_swaps: i32 = 0
+
+    return(x) {
+        accepted_swaps
+    }
+
+    op on_swap_accepted(_pass: i32, _i: i32, _j: i32, _boundary: i32, _tails: i32) {
+        accepted_swaps += 1
+        resume(())
+    }
+}
+
+fn is_hr(orientation_code: i32) -> bool {
+    orientation_code == 1
+}
+
+fn offset_dx(hr: bool, k: i32) -> i32 {
+    if hr {
+        if k == 0 { 0 }
+        else if k == 1 { -2 }
+        else if k == 2 { -2 }
+        else if k == 3 { 0 }
+        else if k == 4 { 2 }
+        else { 2 }
+    } else {
+        if k == 0 { 2 }
+        else if k == 1 { 1 }
+        else if k == 2 { -1 }
+        else if k == 3 { -2 }
+        else if k == 4 { -1 }
+        else { 1 }
+    }
+}
+
+fn offset_dy(hr: bool, k: i32) -> i32 {
+    if hr {
+        if k == 0 { 2 }
+        else if k == 1 { 1 }
+        else if k == 2 { -1 }
+        else if k == 3 { -2 }
+        else if k == 4 { -1 }
+        else { 1 }
+    } else {
+        if k == 0 { 0 }
+        else if k == 1 { 2 }
+        else if k == 2 { 2 }
+        else if k == 3 { 0 }
+        else if k == 4 { -2 }
+        else { -2 }
+    }
+}
+
+fn are_neighbors(hr: bool, x1: i32, y1: i32, x2: i32, y2: i32) -> bool {
+    let mut k: i32 = 0
+    while k < 6 {
+        if x1 + offset_dx(hr, k) == x2 && y1 + offset_dy(hr, k) == y2 {
+            return true
+        }
+        k += 1
+    }
+    false
+}
+
+fn is_strictly_better(candidate: PatchMetrics, baseline: PatchMetrics) -> bool {
+    candidate.internal_boundary_edges < baseline.internal_boundary_edges
+        || (candidate.internal_boundary_edges == baseline.internal_boundary_edges
+            && candidate.tail_cells < baseline.tail_cells)
+}
+
+fn find_cell_owner(xs: [i32; 7], ys: [i32; 7], assigns: [i32; 7], qx: i32, qy: i32) -> i32 {
+    let mut i: i32 = 0
+    while i < 7 {
+        if xs[i] == qx && ys[i] == qy {
+            return assigns[i]
+        }
+        i += 1
+    }
+    -1
+}
+
+fn room_size(assigns: [i32; 7], rid: i32) -> i32 {
+    let mut count: i32 = 0
+    let mut i: i32 = 0
+    while i < 7 {
+        if assigns[i] == rid {
+            count += 1
+        }
+        i += 1
+    }
+    count
+}
+
+fn room_connected(hr: bool, xs: [i32; 7], ys: [i32; 7], assigns: [i32; 7], rid: i32) -> bool {
+    let target = room_size(assigns, rid)
+    if target <= 1 {
+        return true
+    }
+
+    let mut visited: [bool; 7] = [false, false, false, false, false, false, false]
+    let mut queue: [i32; 7] = [0, 0, 0, 0, 0, 0, 0]
+    let mut head: i32 = 0
+    let mut tail: i32 = 0
+
+    let mut start: i32 = -1
+    let mut i: i32 = 0
+    while i < 7 && start < 0 {
+        if assigns[i] == rid {
+            start = i
+        }
+        i += 1
+    }
+
+    visited[start] = true
+    queue[tail] = start
+    tail += 1
+
+    while head < tail {
+        let cur = queue[head]
+        head += 1
+        let mut nxt: i32 = 0
+        while nxt < 7 {
+            if !visited[nxt]
+                && assigns[nxt] == rid
+                && are_neighbors(hr, xs[cur], ys[cur], xs[nxt], ys[nxt])
+            {
+                visited[nxt] = true
+                queue[tail] = nxt
+                tail += 1
+            }
+            nxt += 1
+        }
+    }
+
+    tail == target
+}
+
+fn link_met(hr: bool, xs: [i32; 7], ys: [i32; 7], assigns: [i32; 7], a: i32, b: i32) -> bool {
+    let mut i: i32 = 0
+    while i < 7 {
+        if assigns[i] == a {
+            let mut j: i32 = 0
+            while j < 7 {
+                if assigns[j] == b && are_neighbors(hr, xs[i], ys[i], xs[j], ys[j]) {
+                    return true
+                }
+                j += 1
+            }
+        }
+        i += 1
+    }
+    false
+}
+
+fn evaluate_vr7(xs: [i32; 7], ys: [i32; 7], assigns: [i32; 7]) -> PatchMetrics {
+    let hr = false
+    let mut boundary: i32 = 0
+    let mut tails: i32 = 0
+
+    let mut i: i32 = 0
+    while i < 7 {
+        let rid = assigns[i]
+        let mut same_deg: i32 = 0
+        let mut k: i32 = 0
+        while k < 6 {
+            let n_rid = find_cell_owner(xs, ys, assigns, xs[i] + offset_dx(hr, k), ys[i] + offset_dy(hr, k))
+            if n_rid > rid {
+                boundary += 1
+            }
+            if n_rid == rid {
+                same_deg += 1
+            }
+            k += 1
+        }
+        if room_size(assigns, rid) >= 3 && same_deg <= 1 {
+            tails += 1
+        }
+        i += 1
+    }
+
+    let mut links: i32 = 0
+    if link_met(hr, xs, ys, assigns, 0, 1) { links += 1 }
+    if link_met(hr, xs, ys, assigns, 0, 2) { links += 1 }
+
+    let conn = room_connected(hr, xs, ys, assigns, 0)
+        && room_connected(hr, xs, ys, assigns, 1)
+        && room_connected(hr, xs, ys, assigns, 2)
+
+    PatchMetrics {
+        internal_boundary_edges: boundary,
+        tail_cells: tails,
+        links_met: links,
+        links_total: 2,
+        all_connected: conn,
+    }
+}
+
+fn optimize_vr7(
+    xs: [i32; 7],
+    ys: [i32; 7],
+    frozen: [bool; 7],
+    mut best: [i32; 7],
+) -> PatchMetrics / {SolverTrace} {
+    let before = evaluate_vr7(xs, ys, best)
+    let mut best_metrics = before
+    let mut improved = true
+    let mut pass: i32 = 0
+
+    while improved && pass < 24 {
+        improved = false
+        pass += 1
+        let mut i: i32 = 0
+        while i < 7 {
+            if !frozen[i] {
+                let mut j: i32 = i + 1
+                while j < 7 {
+                    if !frozen[j] && best[i] != best[j] {
+                        let tmp = best[i]
+                        best[i] = best[j]
+                        best[j] = tmp
+
+                        let m = evaluate_vr7(xs, ys, best)
+                        let valid = m.all_connected && m.links_met >= before.links_met
+                        if valid && is_strictly_better(m, best_metrics) {
+                            best_metrics = m
+                            improved = true
+                            perform SolverTrace.on_swap_accepted(
+                                pass,
+                                i,
+                                j,
+                                m.internal_boundary_edges,
+                                m.tail_cells,
+                            )
+                        } else {
+                            best[j] = best[i]
+                            best[i] = tmp
+                        }
+                    }
+                    j += 1
+                }
+            }
+            i += 1
+        }
+    }
+
+    best_metrics
+}
+
+// Self-check fixture mirroring patches/L0-frontier-01.json
+fn main() -> i32 {
+    let xs: [i32; 7] = [0, 2, 1, -1, -2, -1, 1]
+    let ys: [i32; 7] = [0, 0, 2, 2, 0, -2, -2]
+    let frozen: [bool; 7] = [false, false, false, false, false, false, false]
+    let initial: [i32; 7] = [0, 1, 2, 0, 1, 2, 0]
+
+    let _swaps = with CountingTrace handle {
+        let _after = optimize_vr7(xs, ys, frozen, initial)
+        0
+    }
+
+    let before = evaluate_vr7(xs, ys, initial)
+    if before.internal_boundary_edges == 10 && before.tail_cells == 2 {
+        0
+    } else {
+        1
+    }
+}

@@ -7,6 +7,7 @@
 
   <ItemGroup>
     <Compile Include="Library.fs" />
+    <Compile Include="PatchExporter.fs" />
   </ItemGroup>
 
   <ItemGroup Condition="'$(UseLocalHyweCore)' != 'true'">

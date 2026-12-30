@@ -1,0 +1,29 @@
+{
+  "schemaVersion": "1.0",
+  "patchId": "L0-hr-compact-02",
+  "orientation": "HR",
+  "level": 0,
+  "rooms": [
+    { "id": 0, "label": "Living",  "targetCells": 3 },
+    { "id": 1, "label": "Study",   "targetCells": 3 },
+    { "id": 2, "label": "Hall",    "targetCells": 2 }
+  ],
+  "requiredLinks": [
+    [0, 2],
+    [1, 2]
+  ],
+  "cells": [
+    { "x": 0,  "y": 0,  "roomId": 2, "frozen": true },
+    { "x": 0,  "y": 2,  "roomId": 0, "frozen": false },
+    { "x": -2, "y": 1,  "roomId": 1, "frozen": false },
+    { "x": -2, "y": -1, "roomId": 0, "frozen": false },
+    { "x": 0,  "y": -2, "roomId": 1, "frozen": false },
+    { "x": 2,  "y": -1, "roomId": 0, "frozen": false },
+    { "x": 2,  "y": 1,  "roomId": 1, "frozen": false },
+    { "x": 2,  "y": 3,  "roomId": 2, "frozen": false }
+  ],
+  "frozenBorder": [
+    { "x": 0,  "y": 4,  "roomId": 0 },
+    { "x": -2, "y": 3,  "roomId": 0 }
+  ]
+}
