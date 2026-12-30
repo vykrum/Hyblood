@@ -1,0 +1,666 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Hyworks — PatchHandoff v1.0 Solver Lab</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #475569;
+      --border: #e2e8f0;
+      --accent: #4f46e5;
+      --accent-hover: #4338ca;
+      --chip: #eef2ff;
+      --ok-bg: #dcfce7;
+      --ok-text: #166534;
+      --bad-bg: #f1f5f9;
+      --bad-text: #475569;
+      --warn-bg: #fef3c7;
+      --warn-text: #92400e;
+      --danger: #dc2626;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+    header {
+      background: #0f172a;
+      color: #f8fafc;
+      padding: 18px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    header h1 { margin: 0; font-size: 20px; letter-spacing: -0.01em; }
+    header p { margin: 2px 0 0; font-size: 13px; color: #94a3b8; }
+    nav.tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+    nav.tabs button {
+      background: #1e293b;
+      color: #cbd5e1;
+      border: 1px solid #334155;
+      padding: 8px 14px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 13px;
+    }
+    nav.tabs button.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+    main { max-width: 1400px; margin: 0 auto; padding: 20px 24px 48px; }
+    .panel { display: none; }
+    .panel.active { display: block; }
+    .controls {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+      margin-bottom: 18px;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+    }
+    .presets { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+    .presets button {
+      background: var(--chip);
+      color: var(--accent);
+      border: 1px solid #c7d2fe;
+      border-radius: 999px;
+      padding: 4px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .presets button.hf {
+      background: #fef3c7;
+      color: #92400e;
+      border-color: #fde68a;
+    }
+    .presets button.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+    .selector-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+    }
+    .selector-row label {
+      font-weight: 600;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+    select {
+      font-size: 13px;
+      padding: 7px 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      background: #fff;
+      color: var(--text);
+    }
+    .badge {
+      display: inline-block;
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+    }
+    .badge.ok { background: var(--ok-bg); color: var(--ok-text); }
+    .badge.no { background: var(--bad-bg); color: var(--bad-text); }
+    .badge.ori { background: var(--chip); color: var(--accent); }
+    .badge.src { background: var(--warn-bg); color: var(--warn-text); }
+    .metrics-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .metric-box {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px 14px;
+    }
+    .metric-box .k { font-size: 11.5px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.03em; }
+    .metric-box .v { font-size: 20px; font-weight: 700; margin-top: 2px; font-variant-numeric: tabular-nums; }
+    .metric-box .sub { font-size: 11.5px; color: var(--muted); margin-top: 1px; }
+    .compare-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+    }
+    .card h2 {
+      margin: 0 0 10px;
+      font-size: 15px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .svg-wrap {
+      width: 100%;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 320px;
+    }
+    .svg-wrap svg { width: 100%; height: 340px; display: block; }
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 12px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .swatch {
+      width: 13px;
+      height: 13px;
+      border-radius: 3px;
+      border: 1px solid rgba(15, 23, 42, 0.25);
+      display: inline-block;
+    }
+    .reason {
+      font-size: 13px;
+      color: var(--muted);
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+    }
+    .table-wrap {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow-x: auto;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      font-variant-numeric: tabular-nums;
+    }
+    th, td {
+      text-align: left;
+      padding: 9px 12px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    th {
+      background: #f1f5f9;
+      font-size: 11.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      color: var(--muted);
+    }
+    tr:last-child td { border-bottom: none; }
+    tr.improved { background: #f0fdf4; }
+    tr.best { background: #dcfce7; font-weight: 600; }
+    tr:hover { background: #eef2ff; cursor: pointer; }
+    .prose h2 { margin-top: 0; font-size: 17px; }
+    .prose code, .prose pre {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12.5px;
+    }
+    .prose pre {
+      background: #0f172a;
+      color: #e2e8f0;
+      padding: 12px 14px;
+      border-radius: 8px;
+      overflow-x: auto;
+    }
+    .prose a { color: var(--accent); text-decoration: none; font-weight: 600; }
+    .prose a:hover { text-decoration: underline; }
+    .note { font-size: 12px; color: var(--muted); margin-top: 8px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Hyworks — PatchHandoff v1.0 Solver Lab</h1>
+      <p>Visual comparison of F#, F# SA, Hyquan.Cli, Blood 0.0.28, and Blood SA across repo &amp; Hugging Face spatial layouts</p>
+    </div>
+    <nav class="tabs">
+      <button class="active" data-tab="explorer">Patch Explorer</button>
+      <button data-tab="matrix">Benchmark Matrix</button>
+      <button data-tab="about">About</button>
+    </nav>
+  </header>
+
+  <main>
+    <section id="tab-explorer" class="panel active">
+      <div class="controls">
+        <div id="presets" class="presets"></div>
+        <div class="selector-row">
+          <label for="patch-select">Patch:</label>
+          <select id="patch-select"></select>
+          <label for="solver-select">Solver:</label>
+          <select id="solver-select"></select>
+          <span id="patch-badges"></span>
+        </div>
+      </div>
+
+      <div id="metrics-strip" class="metrics-strip"></div>
+
+      <div class="compare-grid">
+        <div class="card">
+          <h2>
+            <span>Before</span>
+            <span class="badge no" id="before-tag">Input</span>
+          </h2>
+          <div class="svg-wrap"><svg id="svg-before" viewBox="-100 -100 200 200"></svg></div>
+          <div id="legend" class="legend"></div>
+        </div>
+        <div class="card">
+          <h2>
+            <span>After</span>
+            <span class="badge no" id="after-tag">—</span>
+          </h2>
+          <div class="svg-wrap"><svg id="svg-after" viewBox="-100 -100 200 200"></svg></div>
+          <div class="note">Solid colors = active rooms · Dashed thick outline = frozen cell · Faded outline = read-only <code>frozenBorder</code> · Red ring = tail cell (same-room degree ≤ 1)</div>
+        </div>
+      </div>
+
+      <div id="reason-box" class="reason"></div>
+    </section>
+
+    <section id="tab-matrix" class="panel">
+      <div class="controls">
+        <div class="selector-row">
+          <label for="filter-source">Source:</label>
+          <select id="filter-source">
+            <option value="all">All patches</option>
+            <option value="Repo Fixture">Repo fixtures</option>
+            <option value="HF Dataset">HF Dataset (vykrum/hywe-spatial-dataset)</option>
+          </select>
+          <label for="filter-accepted">Status:</label>
+          <select id="filter-accepted">
+            <option value="all">All</option>
+            <option value="accepted">Accepted only</option>
+          </select>
+          <span class="note" style="margin:0">Click any row to inspect it visually in Patch Explorer.</span>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table id="matrix-table">
+          <thead>
+            <tr>
+              <th>Source</th>
+              <th>Patch</th>
+              <th>Solver</th>
+              <th>Ori</th>
+              <th>Accepted</th>
+              <th>Boundary</th>
+              <th>Tails</th>
+              <th>Links</th>
+              <th>Connected</th>
+              <th>Elapsed (ms)*</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <p class="note">*Single-process CLI timings include .NET JIT startup (~75 ms) for F#/Hyquan and <code>wsl.exe</code> launch overhead (~80 ms) for Blood. In-loop native Blood SA runs ~11× faster per patch (9.73 ms vs 106.62 ms for F# SA on <code>L0-hr-compact-02</code>).</p>
+    </section>
+
+    <section id="tab-about" class="panel">
+      <div class="card prose">
+        <h2>Zero-Coupling <code>PatchHandoff</code> v1.0 Solver Lab</h2>
+        <p><strong>Hyworks</strong> connects <a href="https://github.com/vykrum/Hywe">Hywe.Core</a> layouts to interchangeable optimizers using <a href="https://github.com/vykrum/Hyquan">Hyquan</a>'s zero-coupling <code>PatchHandoff</code> v1.0 JSON contract — including real 19-cell seams pulled from the public <a href="https://huggingface.co/datasets/vykrum/hywe-spatial-dataset">vykrum/hywe-spatial-dataset</a> corpus.</p>
+        <pre>Hywe.Core layout ──► PatchExporter ──► PatchRequest (v1.0 JSON)
+                                              │
+                     ┌────────────────────────┼────────────────────────┐
+                     ▼                        ▼                        ▼
+               F# / F# SA                Hyquan.Cli             Blood 0.0.28 / SA
+                     └────────────────────────┼────────────────────────┘
+                                              ▼
+                                      PatchResponse (v1.0 JSON)
+                                              │
+Full layout (updated) ◄── applyPatchResponse (Step 3 gatekeeper)</pre>
+        <h2>Reproduce Locally</h2>
+        <pre>dotnet test
+powershell -ExecutionPolicy Bypass -File bench/run-bench.ps1 -IncludeHyquan
+powershell -ExecutionPolicy Bypass -File bench/build-pages-data.ps1</pre>
+        <p>All solvers preserve exact room areas by only swapping assignments between non-frozen cells. <code>greedy</code> solvers (<code>fsharp</code>, <code>hyquan</code>, <code>blood</code>) achieve exact parity across all 12 patches. Simulated annealing (<code>sa</code>) explores temporarily disconnected states to repair harder cases like <code>L0-hr-compact-02</code> (where <code>blood-sa</code> reached <code>16→9</code> boundary edges and <code>5→2</code> tails vs <code>fsharp-sa</code>'s <code>16→10</code> and <code>5→3</code>).</p>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const PALETTE = [
+      '#93c5fd', '#fca5a5', '#86efac', '#fcd34d', '#c4b5fd',
+      '#67e8f9', '#fdba74', '#f9a8d4', '#a5b4fc', '#bef264'
+    ];
+
+    const QUICK_PICKS = [
+      { id: 'L0-hr-compact-02', solver: 'blood-sa', label: 'Blood SA: 16→9 repair' },
+      { id: 'hf-residence3br-hr', solver: 'blood', label: 'HF 3BR Residence: 36→35', hf: true },
+      { id: 'L0-frontier-01', solver: 'blood', label: 'L0-frontier-01: 10→7' },
+      { id: 'L0-hr-connected-04', solver: 'fsharp', label: 'HR connected: 10→7' },
+      { id: 'hf-microliving-vr', solver: 'blood-sa', label: 'HF Micro-Living', hf: true },
+      { id: 'hf-iss-vr', solver: 'blood', label: 'HF ISS (VR)', hf: true },
+      { id: 'L0-already-optimal-03', solver: 'fsharp', label: 'Optimal (rejected)' }
+    ];
+
+    let DATA = null;
+    let currentPatchIdx = 0;
+    let currentSolverKey = 'blood-sa';
+
+    function isHR(ori) {
+      return (ori || '').trim().toUpperCase().startsWith('H');
+    }
+
+    function offsetsFor(ori) {
+      return isHR(ori)
+        ? [[0,2],[-2,1],[-2,-1],[0,-2],[2,-1],[2,1]]
+        : [[2,0],[1,2],[-1,2],[-2,0],[-1,-2],[1,-2]];
+    }
+
+    function toScreen(x, y, hr, R) {
+      // Exact aspect-preserving center coordinates matching Hywe VR/HR double-coord lattice
+      if (hr) {
+        return [x * 0.75 * R, -y * (Math.sqrt(3) / 2) * R];
+      }
+      return [x * (Math.sqrt(3) / 2) * R, -y * 0.75 * R];
+    }
+
+    function hexPoints(cx, cy, hr, R) {
+      const pts = [];
+      for (let k = 0; k < 6; k++) {
+        const angleDeg = hr ? 60 * k : 60 * k - 30;
+        const rad = angleDeg * Math.PI / 180;
+        pts.push(`${(cx + R * Math.cos(rad)).toFixed(2)},${(cy + R * Math.sin(rad)).toFixed(2)}`);
+      }
+      return pts.join(' ');
+    }
+
+    function colorForRoom(roomId) {
+      return PALETTE[Math.abs(roomId) % PALETTE.length];
+    }
+
+    function findTailKeys(req, cells) {
+      const offsets = offsetsFor(req.orientation);
+      const owner = new Map();
+      const counts = new Map();
+      for (const c of cells) {
+        owner.set(`${c.x},${c.y}`, c.roomId);
+        counts.set(c.roomId, (counts.get(c.roomId) || 0) + 1);
+      }
+      for (const b of (req.frozenBorder || [])) {
+        owner.set(`${b.x},${b.y}`, b.roomId);
+        counts.set(b.roomId, (counts.get(b.roomId) || 0) + 1);
+      }
+      const tails = new Set();
+      for (const c of cells) {
+        if ((counts.get(c.roomId) || 0) < 3) continue;
+        let deg = 0;
+        for (const [dx, dy] of offsets) {
+          if (owner.get(`${c.x + dx},${c.y + dy}`) === c.roomId) deg++;
+        }
+        if (deg <= 1) tails.add(`${c.x},${c.y}`);
+      }
+      return tails;
+    }
+
+    function renderPatchSvg(svgEl, req, activeCells, prevCells) {
+      const hr = isHR(req.orientation);
+      const R = 18;
+      const border = req.frozenBorder || [];
+      const roomLabel = new Map((req.rooms || []).map(r => [r.id, r.label]));
+      const prevMap = new Map((prevCells || []).map(c => [`${c.x},${c.y}`, c.roomId]));
+      const tails = findTailKeys(req, activeCells);
+
+      const all = [
+        ...border.map(b => ({ ...b, isBorder: true, frozen: true })),
+        ...activeCells.map(c => ({ ...c, isBorder: false }))
+      ];
+
+      let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+      const positioned = all.map(cell => {
+        const [cx, cy] = toScreen(cell.x, cell.y, hr, R);
+        minX = Math.min(minX, cx - R - 4);
+        maxX = Math.max(maxX, cx + R + 4);
+        minY = Math.min(minY, cy - R - 4);
+        maxY = Math.max(maxY, cy + R + 4);
+        return { ...cell, cx, cy };
+      });
+
+      svgEl.setAttribute('viewBox', `${minX} ${minY} ${maxX - minX} ${maxY - minY}`);
+      const ns = 'http://www.w3.org/2000/svg';
+      svgEl.innerHTML = '';
+
+      for (const cell of positioned) {
+        const g = document.createElementNS(ns, 'g');
+        const poly = document.createElementNS(ns, 'polygon');
+        const key = `${cell.x},${cell.y}`;
+        const changed = !cell.isBorder && prevCells && prevMap.get(key) !== cell.roomId;
+        const isTail = !cell.isBorder && tails.has(key);
+
+        poly.setAttribute('points', hexPoints(cell.cx, cell.cy, hr, R - 0.8));
+        poly.setAttribute('fill', colorForRoom(cell.roomId));
+        poly.setAttribute('fill-opacity', cell.isBorder ? '0.32' : '0.92');
+
+        if (isTail) {
+          poly.setAttribute('stroke', '#dc2626');
+          poly.setAttribute('stroke-width', '2.6');
+        } else if (cell.isBorder) {
+          poly.setAttribute('stroke', '#64748b');
+          poly.setAttribute('stroke-width', '1');
+          poly.setAttribute('stroke-dasharray', '2.5,2');
+        } else if (cell.frozen) {
+          poly.setAttribute('stroke', '#0f172a');
+          poly.setAttribute('stroke-width', '2.2');
+          poly.setAttribute('stroke-dasharray', '4,2');
+        } else if (changed) {
+          poly.setAttribute('stroke', '#4f46e5');
+          poly.setAttribute('stroke-width', '2.4');
+        } else {
+          poly.setAttribute('stroke', '#0f172a');
+          poly.setAttribute('stroke-width', '1.1');
+        }
+        g.appendChild(poly);
+
+        const label = roomLabel.get(cell.roomId) || `R${cell.roomId}`;
+        const short = label.length > 6 ? label.slice(0, 5) : label;
+        const txt = document.createElementNS(ns, 'text');
+        txt.setAttribute('x', cell.cx.toFixed(2));
+        txt.setAttribute('y', (cell.cy + 3.2).toFixed(2));
+        txt.setAttribute('text-anchor', 'middle');
+        txt.setAttribute('font-size', cell.isBorder ? '6.5' : '7.4');
+        txt.setAttribute('font-weight', cell.isBorder ? '500' : '700');
+        txt.setAttribute('fill', cell.isBorder ? '#334155' : '#0f172a');
+        txt.textContent = short;
+        g.appendChild(txt);
+
+        const title = document.createElementNS(ns, 'title');
+        title.textContent = `${label} (room ${cell.roomId}) @ (${cell.x}, ${cell.y})${cell.isBorder ? ' [frozenBorder]' : cell.frozen ? ' [frozen]' : ''}${isTail ? ' [tail]' : ''}${changed ? ' [swapped]' : ''}`;
+        g.appendChild(title);
+
+        svgEl.appendChild(g);
+      }
+    }
+
+    function renderExplorer() {
+      const entry = DATA.patches[currentPatchIdx];
+      const req = entry.request;
+      const resp = entry.responses[currentSolverKey] || Object.values(entry.responses)[0];
+
+      document.getElementById('patch-badges').innerHTML =
+        `<span class="badge ori">${req.orientation}</span> ` +
+        `<span class="badge src">${entry.source}</span> ` +
+        `<span class="badge ${resp.accepted ? 'ok' : 'no'}">${resp.accepted ? 'Accepted' : 'Rejected'}</span>`;
+
+      const mb = resp.metricsBefore;
+      const ma = resp.metricsAfter;
+      document.getElementById('metrics-strip').innerHTML = `
+        <div class="metric-box"><div class="k">Boundary Edges</div><div class="v">${mb.internalBoundaryEdges} → ${ma.internalBoundaryEdges}</div><div class="sub">lower is more compact</div></div>
+        <div class="metric-box"><div class="k">Tail Cells</div><div class="v">${mb.tailCells} → ${ma.tailCells}</div><div class="sub">degree ≤ 1 protrusions</div></div>
+        <div class="metric-box"><div class="k">Required Links</div><div class="v">${ma.linksMet} / ${ma.linksTotal}</div><div class="sub">preserved adjacencies</div></div>
+        <div class="metric-box"><div class="k">Connected</div><div class="v">${mb.allConnected ? 'Yes' : 'No'} → ${ma.allConnected ? 'Yes' : 'No'}</div><div class="sub">${req.cells.length} active · ${(req.frozenBorder || []).length} border</div></div>
+        <div class="metric-box"><div class="k">CLI Time*</div><div class="v">${resp.elapsedMs ?? '—'} ms</div><div class="sub">${currentSolverKey}</div></div>
+      `;
+
+      document.getElementById('before-tag').textContent = `boundary ${mb.internalBoundaryEdges} · tails ${mb.tailCells}`;
+      const afterTag = document.getElementById('after-tag');
+      afterTag.textContent = resp.accepted ? `boundary ${ma.internalBoundaryEdges} · tails ${ma.tailCells}` : 'Unchanged (rejected)';
+      afterTag.className = `badge ${resp.accepted ? 'ok' : 'no'}`;
+
+      renderPatchSvg(document.getElementById('svg-before'), req, req.cells, null);
+      renderPatchSvg(document.getElementById('svg-after'), req, resp.cells, req.cells);
+
+      document.getElementById('legend').innerHTML = req.rooms.map(r =>
+        `<span class="legend-item"><span class="swatch" style="background:${colorForRoom(r.id)}"></span>${r.label} (${r.targetCells})</span>`
+      ).join('');
+
+      document.getElementById('reason-box').textContent = `${resp.engine} — ${resp.reason}`;
+
+      document.querySelectorAll('#presets button').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.id === req.patchId && btn.dataset.solver === currentSolverKey);
+      });
+    }
+
+    function renderMatrix() {
+      const srcFilter = document.getElementById('filter-source').value;
+      const accFilter = document.getElementById('filter-accepted').value;
+      const tbody = document.querySelector('#matrix-table tbody');
+      tbody.innerHTML = '';
+
+      DATA.patches.forEach((entry, pIdx) => {
+        if (srcFilter !== 'all' && entry.source !== srcFilter) return;
+        const req = entry.request;
+
+        let bestBoundary = Infinity;
+        Object.values(entry.responses).forEach(r => {
+          if (r.accepted && r.metricsAfter.internalBoundaryEdges < bestBoundary) {
+            bestBoundary = r.metricsAfter.internalBoundaryEdges;
+          }
+        });
+
+        DATA.solvers.forEach(s => {
+          const r = entry.responses[s.key];
+          if (!r) return;
+          if (accFilter === 'accepted' && !r.accepted) return;
+
+          const tr = document.createElement('tr');
+          if (r.accepted) {
+            tr.className = r.metricsAfter.internalBoundaryEdges === bestBoundary ? 'best' : 'improved';
+          }
+          tr.innerHTML = `
+            <td><span class="badge ${entry.source === 'HF Dataset' ? 'src' : 'no'}">${entry.source}</span></td>
+            <td><code>${req.patchId}</code></td>
+            <td>${s.key}</td>
+            <td>${req.orientation}</td>
+            <td><span class="badge ${r.accepted ? 'ok' : 'no'}">${r.accepted ? 'True' : 'False'}</span></td>
+            <td>${r.metricsBefore.internalBoundaryEdges} → ${r.metricsAfter.internalBoundaryEdges}</td>
+            <td>${r.metricsBefore.tailCells} → ${r.metricsAfter.tailCells}</td>
+            <td>${r.metricsAfter.linksMet}/${r.metricsAfter.linksTotal}</td>
+            <td>${r.metricsAfter.allConnected ? 'True' : 'False'}</td>
+            <td>${r.elapsedMs ?? '—'}</td>
+          `;
+          tr.addEventListener('click', () => {
+            currentPatchIdx = pIdx;
+            currentSolverKey = s.key;
+            document.getElementById('patch-select').value = String(pIdx);
+            document.getElementById('solver-select').value = s.key;
+            switchTab('explorer');
+            renderExplorer();
+          });
+          tbody.appendChild(tr);
+        });
+      });
+    }
+
+    function switchTab(name) {
+      document.querySelectorAll('nav.tabs button').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
+      document.querySelectorAll('section.panel').forEach(p => p.classList.toggle('active', p.id === `tab-${name}`));
+    }
+
+    async function init() {
+      const res = await fetch('data.json');
+      DATA = await res.json();
+
+      const patchSel = document.getElementById('patch-select');
+      DATA.patches.forEach((p, idx) => {
+        const opt = document.createElement('option');
+        opt.value = String(idx);
+        opt.textContent = `${p.request.patchId} (${p.request.orientation}, ${p.request.cells.length} cells) — ${p.source}`;
+        patchSel.appendChild(opt);
+      });
+
+      const solverSel = document.getElementById('solver-select');
+      DATA.solvers.forEach(s => {
+        const opt = document.createElement('option');
+        opt.value = s.key;
+        opt.textContent = s.label;
+        solverSel.appendChild(opt);
+      });
+
+      const presetsEl = document.getElementById('presets');
+      QUICK_PICKS.forEach(qp => {
+        const idx = DATA.patches.findIndex(p => p.request.patchId === qp.id);
+        if (idx < 0) return;
+        const btn = document.createElement('button');
+        btn.textContent = qp.label;
+        btn.dataset.id = qp.id;
+        btn.dataset.solver = qp.solver;
+        if (qp.hf) btn.classList.add('hf');
+        btn.addEventListener('click', () => {
+          currentPatchIdx = idx;
+          currentSolverKey = qp.solver;
+          patchSel.value = String(idx);
+          solverSel.value = qp.solver;
+          renderExplorer();
+        });
+        presetsEl.appendChild(btn);
+      });
+
+      const defaultIdx = DATA.patches.findIndex(p => p.request.patchId === 'L0-hr-compact-02');
+      currentPatchIdx = defaultIdx >= 0 ? defaultIdx : 0;
+      patchSel.value = String(currentPatchIdx);
+      solverSel.value = currentSolverKey;
+
+      patchSel.addEventListener('change', () => { currentPatchIdx = Number(patchSel.value); renderExplorer(); });
+      solverSel.addEventListener('change', () => { currentSolverKey = solverSel.value; renderExplorer(); });
+      document.getElementById('filter-source').addEventListener('change', renderMatrix);
+      document.getElementById('filter-accepted').addEventListener('change', renderMatrix);
+      document.querySelectorAll('nav.tabs button').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
+
+      renderExplorer();
+      renderMatrix();
+    }
+
+    init().catch(err => {
+      document.getElementById('reason-box').textContent = 'Failed to load data.json: ' + err;
+    });
+  </script>
+</body>
+</html>

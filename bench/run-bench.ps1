@@ -152,9 +152,10 @@ if ($bloodCmd -or $useWslBlood) {
             throw "Failed to build Blood solver in WSL"
         }
 
+        $wslPatchesDir = "$wslRoot/$($PatchesDir -replace '\\', '/')"
         foreach ($pf in $patchFiles) {
             $respFile = Join-Path $bloodOutDir ($pf.BaseName + ".response.json")
-            $wslIn = "$wslRoot/patches/$($pf.Name)"
+            $wslIn = "$wslPatchesDir/$($pf.Name)"
             $wslOut = "$wslRoot/bench/out/blood/$($pf.BaseName).response.json"
 
             $sw = [System.Diagnostics.Stopwatch]::StartNew()
