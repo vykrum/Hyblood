@@ -3,7 +3,7 @@ module Tests
 open System.Text.Json
 open Xunit
 open Hywe.Core
-open Hyworks.Core
+open Hyblood.Core
 
 [<Fact>]
 let ``Hywe.Core bridge generates expected room hexels`` () =

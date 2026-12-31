@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Hyblood.Core/Hyblood.Core.fsproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Hyblood.Tests/Hyblood.Tests.fsproj" />
+  </Folder>
+</Solution>

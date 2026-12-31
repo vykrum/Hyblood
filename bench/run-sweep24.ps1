@@ -12,7 +12,7 @@ $sweepDir = Join-Path $repoRoot "bench\out\sweep24"
 $patchesDir = Join-Path $sweepDir "patches"
 $greedyDir = Join-Path $sweepDir "greedy"
 $saDir = Join-Path $sweepDir "sa"
-$bloodBin = Join-Path $repoRoot "bench\out\blood\hyworks_blood"
+$bloodBin = Join-Path $repoRoot "bench\out\blood\hyblood"
 $outPath = Join-Path $repoRoot $OutFile
 
 New-Item -ItemType Directory -Force -Path $patchesDir, $greedyDir, $saDir | Out-Null
@@ -25,13 +25,13 @@ if ($LASTEXITCODE -ne 0) { throw "ExportSweep24.fsx failed" }
 $drive = $repoRoot.Path.Substring(0, 1).ToLowerInvariant()
 $rest = ($repoRoot.Path.Substring(2)) -replace '\\', '/'
 $wslRoot = "/mnt/$drive$rest"
-$wslBin = "$wslRoot/bench/out/blood/hyworks_blood"
+$wslBin = "$wslRoot/bench/out/blood/hyblood"
 $wslPatches = "$wslRoot/bench/out/sweep24/patches"
 $wslGreedy = "$wslRoot/bench/out/sweep24/greedy"
 $wslSa = "$wslRoot/bench/out/sweep24/sa"
 
 if (-not (Test-Path $bloodBin)) {
-    Write-Host "Building Hyworks.Solver.Blood in WSL (release)..." -ForegroundColor Cyan
+    Write-Host "Building Hyblood in WSL (release)..." -ForegroundColor Cyan
     wsl -d Ubuntu bash -c "cd '$wslRoot/solvers/blood' && `"`$HOME/.blood/bin/blood`" build patch_handoff.blood -o '$wslBin' --release"
     if ($LASTEXITCODE -ne 0) { throw "Failed to build Blood solver in WSL" }
 }

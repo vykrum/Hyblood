@@ -1,10 +1,10 @@
 #r "nuget: Hywe.Core, 2026.12.20"
-#r "../src/Hyworks.Core/bin/Debug/net11.0/Hyworks.Core.dll"
+#r "../src/Hyblood.Core/bin/Debug/net11.0/Hyblood.Core.dll"
 
 open System
 open System.IO
 open Hywe.Core
-open Hyworks.Core
+open Hyblood.Core
 
 let args = fsi.CommandLineArgs
 let defaultSyntax =

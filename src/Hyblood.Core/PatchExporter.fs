@@ -1,4 +1,4 @@
-namespace Hyworks.Core
+namespace Hyblood.Core
 
 open System
 open System.Collections.Generic

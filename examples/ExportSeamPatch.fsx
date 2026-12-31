@@ -1,9 +1,9 @@
 #r "nuget: Hywe.Core, 2026.12.20"
-#r "../src/Hyworks.Core/bin/Debug/net11.0/Hyworks.Core.dll"
+#r "../src/Hyblood.Core/bin/Debug/net11.0/Hyblood.Core.dll"
 
 open System.IO
 open Hywe.Core
-open Hyworks.Core
+open Hyblood.Core
 
 let syntax = "L0(Q=VRCWEE/W=30/H=20)(1/20/Living)(1.1/10/Entry)(1.2/12/Kitchen)"
 let sweep = HyweBridge.fromHyweSyntax syntax

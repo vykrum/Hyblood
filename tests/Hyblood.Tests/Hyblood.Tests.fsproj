@@ -17,7 +17,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\src\Hyworks.Core\Hyworks.Core.fsproj" />
+    <ProjectReference Include="..\..\src\Hyblood.Core\Hyblood.Core.fsproj" />
   </ItemGroup>
 
 </Project>

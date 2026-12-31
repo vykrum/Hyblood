@@ -1,8 +1,0 @@
-<Solution>
-  <Folder Name="/src/">
-    <Project Path="src/Hyworks.Core/Hyworks.Core.fsproj" />
-  </Folder>
-  <Folder Name="/tests/">
-    <Project Path="tests/Hyworks.Tests/Hyworks.Tests.fsproj" />
-  </Folder>
-</Solution>

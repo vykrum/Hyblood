@@ -31,7 +31,7 @@ if (-not ($bloodCmd -or $useWslBlood)) {
 }
 
 New-Item -ItemType Directory -Force -Path $bloodOutDir | Out-Null
-$bloodBin = Join-Path $bloodOutDir "hyworks_blood"
+$bloodBin = Join-Path $bloodOutDir "hyblood"
 $patchFiles = Get-ChildItem -Path $patchesPath -Filter "*.json" | Sort-Object Name
 $results = @()
 
@@ -54,10 +54,10 @@ if ($useWslBlood) {
     $drive = $repoRoot.Path.Substring(0, 1).ToLowerInvariant()
     $rest = ($repoRoot.Path.Substring(2)) -replace '\\', '/'
     $wslRoot = "/mnt/$drive$rest"
-    $wslBin = "$wslRoot/bench/out/blood/hyworks_blood"
+    $wslBin = "$wslRoot/bench/out/blood/hyblood"
     $wslPatchesDir = "$wslRoot/$($PatchesDir -replace '\\', '/')"
 
-    Write-Host "Building Hyworks.Solver.Blood in WSL (release)..." -ForegroundColor Cyan
+    Write-Host "Building Hyblood in WSL (release)..." -ForegroundColor Cyan
     wsl -d Ubuntu bash -c "cd '$wslRoot/solvers/blood' && `"`$HOME/.blood/bin/blood`" build patch_handoff.blood -o '$wslBin' --release"
     if ($LASTEXITCODE -ne 0) { throw "Failed to build Blood solver in WSL" }
 
@@ -81,7 +81,7 @@ if ($useWslBlood) {
         }
     }
 } else {
-    Write-Host "Building Hyworks.Solver.Blood (release)..." -ForegroundColor Cyan
+    Write-Host "Building Hyblood (release)..." -ForegroundColor Cyan
     Push-Location (Join-Path $repoRoot "solvers\blood")
     try {
         & $bloodCmd.Source build patch_handoff.blood -o $bloodBin --release

@@ -8,7 +8,7 @@
         "TailsDelta":  "0-\u003e0",
         "Links":  "2/2",
         "Connected":  true,
-        "ElapsedMs":  120.81
+        "ElapsedMs":  94.48
     },
     {
         "Solver":  "blood-sa",
@@ -19,7 +19,7 @@
         "TailsDelta":  "0-\u003e0",
         "Links":  "2/2",
         "Connected":  true,
-        "ElapsedMs":  94.32
+        "ElapsedMs":  117.07
     },
     {
         "Solver":  "blood",
@@ -30,7 +30,7 @@
         "TailsDelta":  "0-\u003e0",
         "Links":  "4/4",
         "Connected":  true,
-        "ElapsedMs":  85.5
+        "ElapsedMs":  106.72
     },
     {
         "Solver":  "blood-sa",
@@ -41,7 +41,7 @@
         "TailsDelta":  "0-\u003e0",
         "Links":  "4/4",
         "Connected":  true,
-        "ElapsedMs":  85.11
+        "ElapsedMs":  102.31
     },
     {
         "Solver":  "blood",
@@ -52,7 +52,7 @@
         "TailsDelta":  "0-\u003e0",
         "Links":  "2/2",
         "Connected":  true,
-        "ElapsedMs":  82.01
+        "ElapsedMs":  100.81
     },
     {
         "Solver":  "blood-sa",
@@ -63,7 +63,7 @@
         "TailsDelta":  "0-\u003e0",
         "Links":  "2/2",
         "Connected":  true,
-        "ElapsedMs":  85.08
+        "ElapsedMs":  155.36
     },
     {
         "Solver":  "blood",
@@ -74,7 +74,7 @@
         "TailsDelta":  "0-\u003e0",
         "Links":  "4/4",
         "Connected":  true,
-        "ElapsedMs":  111.68
+        "ElapsedMs":  93.48
     },
     {
         "Solver":  "blood-sa",
@@ -85,6 +85,6 @@
         "TailsDelta":  "0-\u003e0",
         "Links":  "4/4",
         "Connected":  true,
-        "ElapsedMs":  82.9
+        "ElapsedMs":  88.5
     }
 ]

@@ -16,12 +16,12 @@ Full layout (updated) ◄── applyPatchResponse ◄── PatchResponse (v1.0
 ## Repository Layout
 
 - `solvers/blood/` — Blood `0.0.28` CLI (`patch_handoff.blood`, `package.blood`) implementing `greedy` and `sa` via `std.json` and `std.sys.Fs`.
-- `src/Hyworks.Core/` — Thin `Hywe.Core` adapter (`HyweBridge` + `PatchExporter` export/gatekeeper).
+- `src/Hyblood.Core/` — Thin `Hywe.Core` adapter (`HyweBridge` + `PatchExporter` export/gatekeeper).
 - `patches/` — Real `Hywe.Core` seam fixtures (`VR` and `HR`).
 - `examples/ExportSweep24.fsx` — Exports seam patches across all 24 `Hywe.Core` `Sqn` orientations (12 `VR` + 12 `HR`).
 - `bench/` — PowerShell runners (`run-bench.ps1`, `run-sweep24.ps1`, `build-pages-data.ps1`).
 - `docs/` — GitHub Pages visual showcase using exact `Hywe.Core` irregular hygrid geometry (`Asxel.Primitives.irregularHexagon`).
-- `tests/Hyworks.Tests/` — Unit and contract tests for `Hywe.Core` + `PatchExporter`.
+- `tests/Hyblood.Tests/` — Unit and contract tests for `Hywe.Core` + `PatchExporter`.
 
 ## Build & Test
 
