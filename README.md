@@ -1,6 +1,6 @@
 # Hyblood
 
-Focused playground for extending [Hywe.Core](https://www.nuget.org/packages/Hywe.Core) layouts with fast native solvers written in **[Blood](https://blood-lang.org/)** via the zero-coupling `PatchHandoff` v1.0 JSON contract.
+Focused playground for extending [Hywe.Core](https://www.nuget.org/packages/Hywe.Core) layouts with fast native solvers written in **[Blood](https://blood-lang.org/)** via the zero-coupling `PatchHandoff` v1.0 JSON contract (canonical public spec: **`Hywe/spec/patch-handoff/v1/`**).
 
 `Hywe.Core` already produces valid, contiguous layouts on the irregular **hygrid** lattice. `Hyblood` slices seam windows from those real layouts, runs Blood `0.0.28` optimizers (`greedy` and simulated annealing `sa`), and validates every result before applying it back.
 
