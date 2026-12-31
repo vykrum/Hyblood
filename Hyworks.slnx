@@ -1,7 +1,4 @@
 <Solution>
-  <Folder Name="/solvers/">
-    <Project Path="solvers/fsharp/Hyworks.Solver.FSharp.fsproj" />
-  </Folder>
   <Folder Name="/src/">
     <Project Path="src/Hyworks.Core/Hyworks.Core.fsproj" />
   </Folder>

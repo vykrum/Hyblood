@@ -1,9 +1,9 @@
-// Hyworks.Solver.Blood — PatchHandoff v1.0 CLI solver (Blood 0.0.28)
+// Hyblood — PatchHandoff v1.0 CLI solver (Blood 0.0.28)
 //
 // Zero-coupling CLI matching Hyquan's PatchHandoff v1.0 JSON contract:
 //   blood run solvers/blood/patch_handoff.blood -- --patch-in <req.json> --patch-out <resp.json> [--quiet]
 
-namespace hyworks_blood
+namespace hyblood
 
 @derive(std.Json)
 pub struct RoomSpec {
@@ -467,9 +467,9 @@ pub fn optimize_patch_with_strategy(req: PatchRequest, strategy: str, seed: i64)
 
     let final_metrics = if accepted { best_metrics } else { before }
     let engine_name = if use_sa {
-        "Hyworks.Solver.Blood (PatchHandoff v1.0 simulated annealing, seed=${seed})"
+        "Hyblood (PatchHandoff v1.0 simulated annealing, seed=${seed})"
     } else {
-        "Hyworks.Solver.Blood (PatchHandoff v1.0 exact-area frontier swap)"
+        "Hyblood (PatchHandoff v1.0 exact-area frontier swap)"
     }
     let reason = if accepted {
         "Accepted: internal boundary edges ${before.internalBoundaryEdges} -> ${final_metrics.internalBoundaryEdges}, tails ${before.tailCells} -> ${final_metrics.tailCells}, connected ${before.allConnected} -> ${final_metrics.allConnected} (${final_metrics.linksMet}/${final_metrics.linksTotal} links preserved)."
@@ -526,7 +526,7 @@ pub fn main() fails { std.sys.IoError, std.Malformed, std.json.Bad } {
         }
 
         if patch_in.is_empty() {
-            std.sys.Stdio.eprintln("Hyworks.Solver.Blood — PatchHandoff v1.0 solver CLI")
+            std.sys.Stdio.eprintln("Hyblood — PatchHandoff v1.0 solver CLI")
             std.sys.Stdio.eprintln("Usage: blood run solvers/blood/patch_handoff.blood -- --patch-in <request.json> [--patch-out <response.json>] [--strategy greedy|sa] [--seed 42] [--quiet]")
             return
         }

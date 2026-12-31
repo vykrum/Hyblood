@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Hyworks — PatchHandoff v1.0 Solver Lab</title>
+  <title>Hyblood — Blood Solvers for Hywe.Core</title>
   <style>
     :root {
       --bg: #f8fafc;
@@ -12,7 +12,6 @@
       --muted: #475569;
       --border: #e2e8f0;
       --accent: #4f46e5;
-      --accent-hover: #4338ca;
       --chip: #eef2ff;
       --ok-bg: #dcfce7;
       --ok-text: #166534;
@@ -20,7 +19,6 @@
       --bad-text: #475569;
       --warn-bg: #fef3c7;
       --warn-text: #92400e;
-      --danger: #dc2626;
     }
     * { box-sizing: border-box; }
     body {
@@ -81,8 +79,8 @@
       cursor: pointer;
     }
     .presets button.hf {
-      background: #fef3c7;
-      color: #92400e;
+      background: var(--warn-bg);
+      color: var(--warn-text);
       border-color: #fde68a;
     }
     .presets button.active {
@@ -96,11 +94,7 @@
       align-items: center;
       gap: 12px;
     }
-    .selector-row label {
-      font-weight: 600;
-      font-size: 12.5px;
-      color: var(--muted);
-    }
+    .selector-row label { font-weight: 600; font-size: 12.5px; color: var(--muted); }
     select {
       font-size: 13px;
       padding: 7px 10px;
@@ -122,7 +116,7 @@
     .badge.src { background: var(--warn-bg); color: var(--warn-text); }
     .metrics-strip {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
       gap: 10px;
       margin-bottom: 16px;
     }
@@ -176,11 +170,7 @@
       font-size: 12px;
       color: var(--muted);
     }
-    .legend-item {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-    }
+    .legend-item { display: inline-flex; align-items: center; gap: 6px; }
     .swatch {
       width: 13px;
       height: 13px;
@@ -196,51 +186,6 @@
       border-radius: 8px;
       padding: 10px 12px;
     }
-    .table-wrap {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      overflow-x: auto;
-      box-shadow: 0 1px 2px rgba(0,0,0,0.04);
-    }
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 13px;
-      font-variant-numeric: tabular-nums;
-    }
-    th, td {
-      text-align: left;
-      padding: 9px 12px;
-      border-bottom: 1px solid var(--border);
-      white-space: nowrap;
-    }
-    th {
-      background: #f1f5f9;
-      font-size: 11.5px;
-      text-transform: uppercase;
-      letter-spacing: 0.03em;
-      color: var(--muted);
-    }
-    tr:last-child td { border-bottom: none; }
-    tr.improved { background: #f0fdf4; }
-    tr.best { background: #dcfce7; font-weight: 600; }
-    tr:hover { background: #eef2ff; cursor: pointer; }
-    .prose h2 { margin-top: 0; font-size: 17px; }
-    .prose code, .prose pre {
-      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      font-size: 12.5px;
-    }
-    .prose pre {
-      background: #0f172a;
-      color: #e2e8f0;
-      padding: 12px 14px;
-      border-radius: 8px;
-      overflow-x: auto;
-    }
-    .prose a { color: var(--accent); text-decoration: none; font-weight: 600; }
-    .prose a:hover { text-decoration: underline; }
-    .note { font-size: 12px; color: var(--muted); margin-top: 8px; }
     .sweep-grid {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
@@ -253,10 +198,7 @@
       padding: 12px;
       box-shadow: 0 1px 2px rgba(0,0,0,0.04);
     }
-    .sweep-card.improved {
-      border-color: #86efac;
-      background: #f0fdf4;
-    }
+    .sweep-card.improved { border-color: #86efac; background: #f0fdf4; }
     .sweep-card h3 {
       margin: 0 0 8px;
       font-size: 13.5px;
@@ -282,18 +224,32 @@
       justify-content: space-between;
       gap: 8px;
     }
+    .prose h2 { margin-top: 0; font-size: 17px; }
+    .prose code, .prose pre {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12.5px;
+    }
+    .prose pre {
+      background: #0f172a;
+      color: #e2e8f0;
+      padding: 12px 14px;
+      border-radius: 8px;
+      overflow-x: auto;
+    }
+    .prose a { color: var(--accent); text-decoration: none; font-weight: 600; }
+    .prose a:hover { text-decoration: underline; }
+    .note { font-size: 12px; color: var(--muted); margin-top: 8px; }
   </style>
 </head>
 <body>
   <header>
     <div>
-      <h1>Hyworks — PatchHandoff v1.0 Solver Lab</h1>
-      <p>Visual comparison of F#, F# SA, Hyquan.Cli, Blood 0.0.28, and Blood SA across repo &amp; Hugging Face spatial layouts</p>
+      <h1>Hyblood — Blood Solvers for Hywe.Core</h1>
+      <p>Real Hywe.Core contiguous layouts (irregular hygrid modules) refined by native Blood 0.0.28 solvers</p>
     </div>
     <nav class="tabs">
-      <button class="active" data-tab="explorer">Patch Explorer</button>
+      <button class="active" data-tab="explorer">Seam Explorer</button>
       <button data-tab="sweep24">24-Orientation Sweep</button>
-      <button data-tab="matrix">Benchmark Matrix</button>
       <button data-tab="about">About</button>
     </nav>
   </header>
@@ -303,9 +259,9 @@
       <div class="controls">
         <div id="presets" class="presets"></div>
         <div class="selector-row">
-          <label for="patch-select">Patch:</label>
+          <label for="patch-select">Real Hywe.Core seam:</label>
           <select id="patch-select"></select>
-          <label for="solver-select">Solver:</label>
+          <label for="solver-select">Blood strategy:</label>
           <select id="solver-select"></select>
           <span id="patch-badges"></span>
         </div>
@@ -316,19 +272,19 @@
       <div class="compare-grid">
         <div class="card">
           <h2>
-            <span>Before</span>
+            <span>Before (Hywe.Core)</span>
             <span class="badge no" id="before-tag">Input</span>
           </h2>
-          <div class="svg-wrap"><svg id="svg-before" viewBox="-100 -100 200 200"></svg></div>
+          <div class="svg-wrap"><svg id="svg-before"></svg></div>
           <div id="legend" class="legend"></div>
         </div>
         <div class="card">
           <h2>
-            <span>After</span>
+            <span>After (Blood)</span>
             <span class="badge no" id="after-tag">—</span>
           </h2>
-          <div class="svg-wrap"><svg id="svg-after" viewBox="-100 -100 200 200"></svg></div>
-          <div class="note">Solid colors = active rooms · Dashed thick outline = frozen cell · Faded outline = read-only <code>frozenBorder</code> · Red ring = tail cell (same-room degree ≤ 1)</div>
+          <div class="svg-wrap"><svg id="svg-after"></svg></div>
+          <div class="note">Exact <code>Hywe.Core</code> irregular hygrid modules (<code>Asxel.Primitives.irregularHexagon</code>) · Indigo outline = swapped cell · Faded outline = read-only <code>frozenBorder</code></div>
         </div>
       </div>
 
@@ -341,8 +297,8 @@
           <label for="sweep-ori">Orientation:</label>
           <select id="sweep-ori">
             <option value="all">All 24 (12 VR + 12 HR)</option>
-            <option value="VR">VR (12 pointy-top)</option>
-            <option value="HR">HR (12 flat-top)</option>
+            <option value="VR">VR (12 vertical)</option>
+            <option value="HR">HR (12 horizontal)</option>
           </select>
           <label for="sweep-strategy">Blood strategy:</label>
           <select id="sweep-strategy">
@@ -358,67 +314,26 @@
       </div>
       <div id="sweep-summary" class="metrics-strip"></div>
       <div id="sweep-grid" class="sweep-grid"></div>
-      <p class="note">Generated by <code>powershell -ExecutionPolicy Bypass -File bench/run-sweep24.ps1</code> using <code>Hywe.Core</code> → all 24 <code>Sqn</code> orientations → native Blood <code>hyworks_blood</code>.</p>
-    </section>
-
-    <section id="tab-matrix" class="panel">
-      <div class="controls">
-        <div class="selector-row">
-          <label for="filter-source">Source:</label>
-          <select id="filter-source">
-            <option value="all">All patches</option>
-            <option value="Repo Fixture">Repo fixtures</option>
-            <option value="HF Dataset">HF Dataset (vykrum/hywe-spatial-dataset)</option>
-          </select>
-          <label for="filter-accepted">Status:</label>
-          <select id="filter-accepted">
-            <option value="all">All</option>
-            <option value="accepted">Accepted only</option>
-          </select>
-          <span class="note" style="margin:0">Click any row to inspect it visually in Patch Explorer.</span>
-        </div>
-      </div>
-      <div class="table-wrap">
-        <table id="matrix-table">
-          <thead>
-            <tr>
-              <th>Source</th>
-              <th>Patch</th>
-              <th>Solver</th>
-              <th>Ori</th>
-              <th>Accepted</th>
-              <th>Boundary</th>
-              <th>Tails</th>
-              <th>Links</th>
-              <th>Connected</th>
-              <th>Elapsed (ms)*</th>
-            </tr>
-          </thead>
-          <tbody></tbody>
-        </table>
-      </div>
-      <p class="note">*Single-process CLI timings include .NET JIT startup (~75 ms) for F#/Hyquan and <code>wsl.exe</code> launch overhead (~80 ms) for Blood. In-loop native Blood SA runs ~11× faster per patch (9.73 ms vs 106.62 ms for F# SA on <code>L0-hr-compact-02</code>).</p>
+      <p class="note">Generated by <code>powershell -ExecutionPolicy Bypass -File bench/run-sweep24.ps1</code> using <code>Hywe.Core</code> → all 24 <code>Sqn</code> orientations → native Blood <code>hyblood</code>.</p>
     </section>
 
     <section id="tab-about" class="panel">
       <div class="card prose">
-        <h2>Zero-Coupling <code>PatchHandoff</code> v1.0 Solver Lab</h2>
-        <p><strong>Hyworks</strong> connects <a href="https://github.com/vykrum/Hywe">Hywe.Core</a> layouts to interchangeable optimizers using <a href="https://github.com/vykrum/Hyquan">Hyquan</a>'s zero-coupling <code>PatchHandoff</code> v1.0 JSON contract — including real 19-cell seams pulled from the public <a href="https://huggingface.co/datasets/vykrum/hywe-spatial-dataset">vykrum/hywe-spatial-dataset</a> corpus.</p>
-        <pre>Hywe.Core layout ──► PatchExporter ──► PatchRequest (v1.0 JSON)
-                                              │
-                     ┌────────────────────────┼────────────────────────┐
-                     ▼                        ▼                        ▼
-               F# / F# SA                Hyquan.Cli             Blood 0.0.28 / SA
-                     └────────────────────────┼────────────────────────┘
-                                              ▼
-                                      PatchResponse (v1.0 JSON)
-                                              │
-Full layout (updated) ◄── applyPatchResponse (Step 3 gatekeeper)</pre>
+        <h2>Extending <code>Hywe.Core</code> with Solvers in Blood</h2>
+        <p><strong>Hywe.Core</strong> already produces valid, contiguous architectural layouts on the irregular <strong>hygrid</strong> lattice. <strong>Hyblood</strong> is a focused playground for running fast native <strong>Blood 0.0.28</strong> solvers over seam windows of those real layouts via the zero-coupling <code>PatchHandoff</code> v1.0 JSON contract — keeping exact room areas, connectivity, and required adjacencies intact.</p>
+        <p>All cells shown here are rendered with the exact irregular hexagon vertices from <code>Hywe.Core.Asxel.Primitives.irregularHexagon</code> — zero regular hexagons, and zero synthetic scrambled layouts.</p>
+        <pre>Hywe.Core layout (contiguous) ──► PatchExporter ──► PatchRequest (v1.0 JSON)
+                                                          │
+                                                Blood 0.0.28 (greedy / SA)
+                                                          │
+                                                          ▼
+Full layout (updated) ◄── applyPatchResponse ◄── PatchResponse (v1.0 JSON)</pre>
         <h2>Reproduce Locally</h2>
         <pre>dotnet test
-powershell -ExecutionPolicy Bypass -File bench/run-bench.ps1 -IncludeHyquan
+powershell -ExecutionPolicy Bypass -File bench/run-bench.ps1
+powershell -ExecutionPolicy Bypass -File bench/run-sweep24.ps1
 powershell -ExecutionPolicy Bypass -File bench/build-pages-data.ps1</pre>
-        <p>All solvers preserve exact room areas by only swapping assignments between non-frozen cells. <code>greedy</code> solvers (<code>fsharp</code>, <code>hyquan</code>, <code>blood</code>) achieve exact parity across all 12 patches. Simulated annealing (<code>sa</code>) explores temporarily disconnected states to repair harder cases like <code>L0-hr-compact-02</code> (where <code>blood-sa</code> reached <code>16→9</code> boundary edges and <code>5→2</code> tails vs <code>fsharp-sa</code>'s <code>16→10</code> and <code>5→3</code>).</p>
+        <p>Links: <a href="https://github.com/vykrum/Hywe">Hywe</a> · <a href="https://github.com/vykrum/Hyquan">Hyquan</a> · <a href="https://huggingface.co/datasets/vykrum/hywe-spatial-dataset">vykrum/hywe-spatial-dataset</a> · <a href="https://blood-lang.org">Blood</a></p>
       </div>
     </section>
   </main>
@@ -430,13 +345,12 @@ powershell -ExecutionPolicy Bypass -File bench/build-pages-data.ps1</pre>
     ];
 
     const QUICK_PICKS = [
-      { id: 'L0-hr-compact-02', solver: 'blood-sa', label: 'Blood SA: 16→9 repair' },
-      { id: 'hf-residence3br-hr', solver: 'blood', label: 'HF 3BR Residence: 36→35', hf: true },
-      { id: 'L0-frontier-01', solver: 'blood', label: 'L0-frontier-01: 10→7' },
-      { id: 'L0-hr-connected-04', solver: 'fsharp', label: 'HR connected: 10→7' },
+      { id: 'hf-residence3br-hr', solver: 'blood-sa', label: 'HF 3BR Residence: 36→35', hf: true },
+      { id: 'hywe-hr-seam-06', solver: 'blood', label: 'HR seam: 6→5' },
+      { id: 'hywe-vr-seam-05', solver: 'blood', label: 'VR seam: 6→5' },
       { id: 'hf-microliving-vr', solver: 'blood-sa', label: 'HF Micro-Living', hf: true },
       { id: 'hf-iss-vr', solver: 'blood', label: 'HF ISS (VR)', hf: true },
-      { id: 'L0-already-optimal-03', solver: 'fsharp', label: 'Optimal (rejected)' }
+      { id: 'hf-iss-confined-hr', solver: 'blood', label: 'HF ISS Confined (HR)', hf: true }
     ];
 
     let DATA = null;
@@ -454,22 +368,14 @@ powershell -ExecutionPolicy Bypass -File bench/build-pages-data.ps1</pre>
         : [[2,0],[1,2],[-1,2],[-2,0],[-1,-2],[1,-2]];
     }
 
-    function toScreen(x, y, hr, R) {
-      // Exact aspect-preserving center coordinates matching Hywe VR/HR double-coord lattice
-      if (hr) {
-        return [x * 0.75 * R, -y * (Math.sqrt(3) / 2) * R];
-      }
-      return [x * (Math.sqrt(3) / 2) * R, -y * 0.75 * R];
-    }
-
-    function hexPoints(cx, cy, hr, R) {
-      const pts = [];
-      for (let k = 0; k < 6; k++) {
-        const angleDeg = hr ? 60 * k : 60 * k - 30;
-        const rad = angleDeg * Math.PI / 180;
-        pts.push(`${(cx + R * Math.cos(rad)).toFixed(2)},${(cy + R * Math.sin(rad)).toFixed(2)}`);
-      }
-      return pts.join(' ');
+    // Exact Hywe.Core Asxel.Primitives.irregularHexagon vertices (in 2x integer lattice space, Y flipped for SVG)
+    function hygridVertices2x(x, y, hr) {
+      const cx = 2 * x;
+      const cy = 2 * y;
+      const raw = hr
+        ? [[cx - 3, cy], [cx - 1, cy + 2], [cx + 1, cy + 2], [cx + 3, cy], [cx + 1, cy - 2], [cx - 1, cy - 2]]
+        : [[cx, cy - 3], [cx + 2, cy - 1], [cx + 2, cy + 1], [cx, cy + 3], [cx - 2, cy + 1], [cx - 2, cy - 1]];
+      return raw.map(([vx, vy]) => [vx, -vy]);
     }
 
     function colorForRoom(roomId) {
@@ -500,9 +406,9 @@ powershell -ExecutionPolicy Bypass -File bench/build-pages-data.ps1</pre>
       return tails;
     }
 
-    function renderPatchSvg(svgEl, req, activeCells, prevCells) {
+    function renderHygridSvg(svgEl, req, activeCells, prevCells) {
       const hr = isHR(req.orientation);
-      const R = 18;
+      const scale = 10;
       const border = req.frozenBorder || [];
       const roomLabel = new Map((req.rooms || []).map(r => [r.id, r.label]));
       const prevMap = new Map((prevCells || []).map(c => [`${c.x},${c.y}`, c.roomId]));
@@ -514,64 +420,67 @@ powershell -ExecutionPolicy Bypass -File bench/build-pages-data.ps1</pre>
       ];
 
       let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
-      const positioned = all.map(cell => {
-        const [cx, cy] = toScreen(cell.x, cell.y, hr, R);
-        minX = Math.min(minX, cx - R - 4);
-        maxX = Math.max(maxX, cx + R + 4);
-        minY = Math.min(minY, cy - R - 4);
-        maxY = Math.max(maxY, cy + R + 4);
-        return { ...cell, cx, cy };
+      const polys = all.map(cell => {
+        const verts = hygridVertices2x(cell.x, cell.y, hr).map(([vx, vy]) => [vx * scale, vy * scale]);
+        for (const [vx, vy] of verts) {
+          minX = Math.min(minX, vx);
+          maxX = Math.max(maxX, vx);
+          minY = Math.min(minY, vy);
+          maxY = Math.max(maxY, vy);
+        }
+        return { ...cell, verts, cx: 2 * cell.x * scale, cy: -2 * cell.y * scale };
       });
 
-      svgEl.setAttribute('viewBox', `${minX} ${minY} ${maxX - minX} ${maxY - minY}`);
+      const pad = 12;
+      svgEl.setAttribute('viewBox', `${minX - pad} ${minY - pad} ${(maxX - minX) + pad * 2} ${(maxY - minY) + pad * 2}`);
       const ns = 'http://www.w3.org/2000/svg';
       svgEl.innerHTML = '';
 
-      for (const cell of positioned) {
+      for (const cell of polys) {
         const g = document.createElementNS(ns, 'g');
         const poly = document.createElementNS(ns, 'polygon');
         const key = `${cell.x},${cell.y}`;
         const changed = !cell.isBorder && prevCells && prevMap.get(key) !== cell.roomId;
         const isTail = !cell.isBorder && tails.has(key);
 
-        poly.setAttribute('points', hexPoints(cell.cx, cell.cy, hr, R - 0.8));
+        poly.setAttribute('points', cell.verts.map(([vx, vy]) => `${vx},${vy}`).join(' '));
         poly.setAttribute('fill', colorForRoom(cell.roomId));
         poly.setAttribute('fill-opacity', cell.isBorder ? '0.32' : '0.92');
 
         if (isTail) {
           poly.setAttribute('stroke', '#dc2626');
-          poly.setAttribute('stroke-width', '2.6');
+          poly.setAttribute('stroke-width', '2.8');
         } else if (cell.isBorder) {
           poly.setAttribute('stroke', '#64748b');
-          poly.setAttribute('stroke-width', '1');
-          poly.setAttribute('stroke-dasharray', '2.5,2');
+          poly.setAttribute('stroke-width', '1.1');
+          poly.setAttribute('stroke-dasharray', '3,2');
         } else if (cell.frozen) {
           poly.setAttribute('stroke', '#0f172a');
-          poly.setAttribute('stroke-width', '2.2');
+          poly.setAttribute('stroke-width', '2.4');
           poly.setAttribute('stroke-dasharray', '4,2');
         } else if (changed) {
           poly.setAttribute('stroke', '#4f46e5');
-          poly.setAttribute('stroke-width', '2.4');
+          poly.setAttribute('stroke-width', '2.8');
         } else {
           poly.setAttribute('stroke', '#0f172a');
-          poly.setAttribute('stroke-width', '1.1');
+          poly.setAttribute('stroke-width', '1.2');
         }
         g.appendChild(poly);
 
         const label = roomLabel.get(cell.roomId) || `R${cell.roomId}`;
         const short = label.length > 6 ? label.slice(0, 5) : label;
         const txt = document.createElementNS(ns, 'text');
-        txt.setAttribute('x', cell.cx.toFixed(2));
-        txt.setAttribute('y', (cell.cy + 3.2).toFixed(2));
+        txt.setAttribute('x', String(cell.cx));
+        txt.setAttribute('y', String(cell.cy + 3));
         txt.setAttribute('text-anchor', 'middle');
-        txt.setAttribute('font-size', cell.isBorder ? '6.5' : '7.4');
+        txt.setAttribute('font-size', cell.isBorder ? '7.5' : '8.5');
         txt.setAttribute('font-weight', cell.isBorder ? '500' : '700');
         txt.setAttribute('fill', cell.isBorder ? '#334155' : '#0f172a');
         txt.textContent = short;
         g.appendChild(txt);
 
         const title = document.createElementNS(ns, 'title');
-        title.textContent = `${label} (room ${cell.roomId}) @ (${cell.x}, ${cell.y})${cell.isBorder ? ' [frozenBorder]' : cell.frozen ? ' [frozen]' : ''}${isTail ? ' [tail]' : ''}${changed ? ' [swapped]' : ''}`;
+        title.textContent = `${label} (room ${cell.roomId}) @ (${cell.x}, ${cell.y})${cell.isBorder ? ' [frozenBorder]' : cell.frozen ? ' [frozen]' : ''}${changed ? ' [swapped by Blood]' : ''}`;
         g.appendChild(title);
 
         svgEl.appendChild(g);
@@ -586,7 +495,7 @@ powershell -ExecutionPolicy Bypass -File bench/build-pages-data.ps1</pre>
       document.getElementById('patch-badges').innerHTML =
         `<span class="badge ori">${req.orientation}</span> ` +
         `<span class="badge src">${entry.source}</span> ` +
-        `<span class="badge ${resp.accepted ? 'ok' : 'no'}">${resp.accepted ? 'Accepted' : 'Rejected'}</span>`;
+        `<span class="badge ${resp.accepted ? 'ok' : 'no'}">${resp.accepted ? 'Refined' : 'Already optimal'}</span>`;
 
       const mb = resp.metricsBefore;
       const ma = resp.metricsAfter;
@@ -595,16 +504,16 @@ powershell -ExecutionPolicy Bypass -File bench/build-pages-data.ps1</pre>
         <div class="metric-box"><div class="k">Tail Cells</div><div class="v">${mb.tailCells} → ${ma.tailCells}</div><div class="sub">degree ≤ 1 protrusions</div></div>
         <div class="metric-box"><div class="k">Required Links</div><div class="v">${ma.linksMet} / ${ma.linksTotal}</div><div class="sub">preserved adjacencies</div></div>
         <div class="metric-box"><div class="k">Connected</div><div class="v">${mb.allConnected ? 'Yes' : 'No'} → ${ma.allConnected ? 'Yes' : 'No'}</div><div class="sub">${req.cells.length} active · ${(req.frozenBorder || []).length} border</div></div>
-        <div class="metric-box"><div class="k">CLI Time*</div><div class="v">${resp.elapsedMs ?? '—'} ms</div><div class="sub">${currentSolverKey}</div></div>
+        <div class="metric-box"><div class="k">Blood Time</div><div class="v">${resp.elapsedMs ?? '—'} ms</div><div class="sub">${currentSolverKey} (incl. WSL)</div></div>
       `;
 
       document.getElementById('before-tag').textContent = `boundary ${mb.internalBoundaryEdges} · tails ${mb.tailCells}`;
       const afterTag = document.getElementById('after-tag');
-      afterTag.textContent = resp.accepted ? `boundary ${ma.internalBoundaryEdges} · tails ${ma.tailCells}` : 'Unchanged (rejected)';
+      afterTag.textContent = resp.accepted ? `boundary ${ma.internalBoundaryEdges} · tails ${ma.tailCells}` : 'Unchanged (already optimal)';
       afterTag.className = `badge ${resp.accepted ? 'ok' : 'no'}`;
 
-      renderPatchSvg(document.getElementById('svg-before'), req, req.cells, null);
-      renderPatchSvg(document.getElementById('svg-after'), req, resp.cells, req.cells);
+      renderHygridSvg(document.getElementById('svg-before'), req, req.cells, null);
+      renderHygridSvg(document.getElementById('svg-after'), req, resp.cells, req.cells);
 
       document.getElementById('legend').innerHTML = req.rooms.map(r =>
         `<span class="legend-item"><span class="swatch" style="background:${colorForRoom(r.id)}"></span>${r.label} (${r.targetCells})</span>`
@@ -614,57 +523,6 @@ powershell -ExecutionPolicy Bypass -File bench/build-pages-data.ps1</pre>
 
       document.querySelectorAll('#presets button').forEach(btn => {
         btn.classList.toggle('active', btn.dataset.id === req.patchId && btn.dataset.solver === currentSolverKey);
-      });
-    }
-
-    function renderMatrix() {
-      const srcFilter = document.getElementById('filter-source').value;
-      const accFilter = document.getElementById('filter-accepted').value;
-      const tbody = document.querySelector('#matrix-table tbody');
-      tbody.innerHTML = '';
-
-      DATA.patches.forEach((entry, pIdx) => {
-        if (srcFilter !== 'all' && entry.source !== srcFilter) return;
-        const req = entry.request;
-
-        let bestBoundary = Infinity;
-        Object.values(entry.responses).forEach(r => {
-          if (r.accepted && r.metricsAfter.internalBoundaryEdges < bestBoundary) {
-            bestBoundary = r.metricsAfter.internalBoundaryEdges;
-          }
-        });
-
-        DATA.solvers.forEach(s => {
-          const r = entry.responses[s.key];
-          if (!r) return;
-          if (accFilter === 'accepted' && !r.accepted) return;
-
-          const tr = document.createElement('tr');
-          if (r.accepted) {
-            tr.className = r.metricsAfter.internalBoundaryEdges === bestBoundary ? 'best' : 'improved';
-          }
-          tr.innerHTML = `
-            <td><span class="badge ${entry.source === 'HF Dataset' ? 'src' : 'no'}">${entry.source}</span></td>
-            <td><code>${req.patchId}</code></td>
-            <td>${s.key}</td>
-            <td>${req.orientation}</td>
-            <td><span class="badge ${r.accepted ? 'ok' : 'no'}">${r.accepted ? 'True' : 'False'}</span></td>
-            <td>${r.metricsBefore.internalBoundaryEdges} → ${r.metricsAfter.internalBoundaryEdges}</td>
-            <td>${r.metricsBefore.tailCells} → ${r.metricsAfter.tailCells}</td>
-            <td>${r.metricsAfter.linksMet}/${r.metricsAfter.linksTotal}</td>
-            <td>${r.metricsAfter.allConnected ? 'True' : 'False'}</td>
-            <td>${r.elapsedMs ?? '—'}</td>
-          `;
-          tr.addEventListener('click', () => {
-            currentPatchIdx = pIdx;
-            currentSolverKey = s.key;
-            document.getElementById('patch-select').value = String(pIdx);
-            document.getElementById('solver-select').value = s.key;
-            switchTab('explorer');
-            renderExplorer();
-          });
-          tbody.appendChild(tr);
-        });
       });
     }
 
@@ -684,7 +542,7 @@ powershell -ExecutionPolicy Bypass -File bench/build-pages-data.ps1</pre>
 
       summary.innerHTML = `
         <div class="metric-box"><div class="k">Layout</div><div class="v" style="font-size:15px">${SWEEP24.label}</div><div class="sub">19-cell seam per orientation</div></div>
-        <div class="metric-box"><div class="k">Improved (${strat.toUpperCase()})</div><div class="v">${improvedCount} / ${SWEEP24.items.length}</div><div class="sub">strictly better &amp; connected</div></div>
+        <div class="metric-box"><div class="k">Refined (${strat.toUpperCase()})</div><div class="v">${improvedCount} / ${SWEEP24.items.length}</div><div class="sub">strictly better &amp; contiguous</div></div>
         <div class="metric-box"><div class="k">Total Blood Runs</div><div class="v">${SWEEP24.totalRuns}</div><div class="sub">24 greedy + 24 SA</div></div>
         <div class="metric-box"><div class="k">Total Time</div><div class="v">${SWEEP24.totalElapsedMs} ms</div><div class="sub">${(SWEEP24.totalElapsedMs / SWEEP24.totalRuns).toFixed(1)} ms/run (WSL)</div></div>
       `;
@@ -700,7 +558,7 @@ powershell -ExecutionPolicy Bypass -File bench/build-pages-data.ps1</pre>
         card.innerHTML = `
           <h3>
             <span><code>${item.sqn}</code> <span class="badge ori">${item.orientation}</span></span>
-            <span class="badge ${r.accepted ? 'ok' : 'no'}">${r.accepted ? 'Improved' : 'Optimal'}</span>
+            <span class="badge ${r.accepted ? 'ok' : 'no'}">${r.accepted ? 'Refined' : 'Optimal'}</span>
           </h3>
           <svg></svg>
           <div class="sweep-meta">
@@ -709,7 +567,7 @@ powershell -ExecutionPolicy Bypass -File bench/build-pages-data.ps1</pre>
             <span>Links: ${r.metricsAfter.linksMet}/${r.metricsAfter.linksTotal}</span>
           </div>
         `;
-        renderPatchSvg(card.querySelector('svg'), item.request, r.cells, item.request.cells);
+        renderHygridSvg(card.querySelector('svg'), item.request, r.cells, item.request.cells);
         grid.appendChild(card);
       }
     }
@@ -725,9 +583,7 @@ powershell -ExecutionPolicy Bypass -File bench/build-pages-data.ps1</pre>
         fetch('sweep24.json').catch(() => null)
       ]);
       DATA = await res.json();
-      if (sRes && sRes.ok) {
-        SWEEP24 = await sRes.json();
-      }
+      if (sRes && sRes.ok) SWEEP24 = await sRes.json();
 
       const patchSel = document.getElementById('patch-select');
       DATA.patches.forEach((p, idx) => {
@@ -764,15 +620,13 @@ powershell -ExecutionPolicy Bypass -File bench/build-pages-data.ps1</pre>
         presetsEl.appendChild(btn);
       });
 
-      const defaultIdx = DATA.patches.findIndex(p => p.request.patchId === 'L0-hr-compact-02');
+      const defaultIdx = DATA.patches.findIndex(p => p.request.patchId === 'hf-residence3br-hr');
       currentPatchIdx = defaultIdx >= 0 ? defaultIdx : 0;
       patchSel.value = String(currentPatchIdx);
       solverSel.value = currentSolverKey;
 
       patchSel.addEventListener('change', () => { currentPatchIdx = Number(patchSel.value); renderExplorer(); });
       solverSel.addEventListener('change', () => { currentSolverKey = solverSel.value; renderExplorer(); });
-      document.getElementById('filter-source').addEventListener('change', renderMatrix);
-      document.getElementById('filter-accepted').addEventListener('change', renderMatrix);
       document.getElementById('sweep-ori').addEventListener('change', renderSweep24);
       document.getElementById('sweep-strategy').addEventListener('change', renderSweep24);
       document.getElementById('sweep-filter').addEventListener('change', renderSweep24);
@@ -780,7 +634,6 @@ powershell -ExecutionPolicy Bypass -File bench/build-pages-data.ps1</pre>
 
       renderExplorer();
       renderSweep24();
-      renderMatrix();
     }
 
     init().catch(err => {

@@ -18,7 +18,6 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Hyworks.Core\Hyworks.Core.fsproj" />
-    <ProjectReference Include="..\..\solvers\fsharp\Hyworks.Solver.FSharp.fsproj" />
   </ItemGroup>
 
 </Project>
